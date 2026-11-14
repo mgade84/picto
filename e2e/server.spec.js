@@ -66,7 +66,8 @@ test("the app works under its Content Security Policy without violations", async
     await page.getByRole("tab", { name: "Photos" }).click();
     await page.getByRole("textbox", { name: "Search pictograms" }).fill("ball");
     await page.keyboard.press("Enter");
-    await page.getByRole("button", { name: "Add Red ball" }).click();
+    await page.getByRole("button", { name: "Select Red ball" }).click();
+    await page.getByRole("button", { name: "Add 1 pictogram" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page.getByRole("img", { name: "holiday" })).toBeVisible();
 

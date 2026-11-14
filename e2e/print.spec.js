@@ -200,7 +200,8 @@ test("own photos and Commons photos appear in the print preview and the PDF", as
     await page.getByRole("tab", { name: "Photos" }).click();
     await page.getByRole("textbox", { name: "Search pictograms" }).fill("ball");
     await page.keyboard.press("Enter");
-    await page.getByRole("button", { name: "Add Red ball" }).click();
+    await page.getByRole("button", { name: "Select Red ball" }).click();
+    await page.getByRole("button", { name: "Add 1 pictogram" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
 
     await page.goto("/sequence/s1/print");

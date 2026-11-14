@@ -63,7 +63,7 @@ test("a search sends only the search word", async ({ page }) => {
     await page.getByRole("tab", { name: "Photos" }).click();
     await page.getByRole("textbox", { name: "Search pictograms" }).fill("ball");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: "Add Red ball" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Select Red ball" })).toBeVisible();
 
     const searches = requests.filter(r => /api\.arasaac\.org|commons\.wikimedia\.org/.test(r.url.host));
     expect(searches.map(r => r.method)).toEqual(["GET", "GET"]);

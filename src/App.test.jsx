@@ -170,7 +170,8 @@ describe("sequence", () => {
             expect.anything()
         );
 
-        await user.click(await screen.findByRole("button", { name: "Add cat" }));
+        await user.click(await screen.findByRole("button", { name: "Select cat" }));
+        await user.click(screen.getByRole("button", { name: "Add 1 pictogram" }));
 
         expect(await screen.findByRole("img", { name: "cat" })).toHaveAttribute(
             "src",
@@ -179,6 +180,64 @@ describe("sequence", () => {
         expect(stored()[0].pictograms).toEqual([
             expect.objectContaining({ text: "cat", img: expect.stringContaining("2517_500.png") }),
         ]);
+    });
+
+    it("adds several search results at once, in the order they were chosen", async () => {
+        seed([{ ...EVENING, pictograms: [] }]);
+        const FISH = { _id: 2560, keywords: [{ keyword: "fish" }] };
+        mockFetch(url => ({ body: String(url).includes("/fish") ? [FISH] : [DOG, CAT] }));
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        const search = async word => {
+            const box = screen.getByRole("textbox", { name: "Search pictograms" });
+            await user.clear(box);
+            await user.type(box, `${word}{Enter}`);
+        };
+
+        await search("pets");
+        const cat = await screen.findByRole("button", { name: "Select cat" });
+        const dog = screen.getByRole("button", { name: "Select dog" });
+        expect(screen.queryByRole("button", { name: /^Add \d/ })).not.toBeInTheDocument();
+        await user.click(cat);
+        await user.click(dog);
+        expect(cat).toHaveAttribute("aria-pressed", "true");
+        expect(within(cat).getByTestId("selection-badge")).toHaveTextContent("1");
+        expect(within(dog).getByTestId("selection-badge")).toHaveTextContent("2");
+        // Tapping again deselects; the others move up.
+        await user.click(cat);
+        expect(cat).toHaveAttribute("aria-pressed", "false");
+        expect(within(dog).getByTestId("selection-badge")).toHaveTextContent("1");
+        await user.click(cat);
+
+        // The selection survives a new search.
+        await search("fish");
+        await user.click(await screen.findByRole("button", { name: "Select fish" }));
+        await user.click(screen.getByRole("button", { name: "Add 3 pictograms" }));
+
+        await dialogClosed();
+        expect(stored()[0].pictograms.map(p => p.text)).toEqual(["dog", "cat", "fish"]);
+        expect(new Set(stored()[0].pictograms.map(p => p.id)).size).toBe(3);
+    });
+
+    it("clears the selection, and starts empty when the dialog is opened again", async () => {
+        seed([{ ...EVENING, pictograms: [] }]);
+        mockFetch(() => ({ body: [DOG, CAT] }));
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        await user.type(screen.getByRole("textbox", { name: "Search pictograms" }), "pets{Enter}");
+        await user.click(await screen.findByRole("button", { name: "Select cat" }));
+        await user.click(screen.getByRole("button", { name: "Clear" }));
+        expect(screen.queryByRole("button", { name: "Add 1 pictogram" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Select cat" })).toHaveAttribute("aria-pressed", "false");
+
+        await user.click(screen.getByRole("button", { name: "Select dog" }));
+        await user.click(screen.getByRole("button", { name: "Close" }));
+        await dialogClosed();
+        expect(stored()[0].pictograms).toEqual([]);
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        expect(screen.queryByRole("button", { name: /^Add \d/ })).not.toBeInTheDocument();
     });
 
     it("tells the user when nothing matches", async () => {
@@ -338,7 +397,7 @@ describe("language", () => {
             "https://api.arasaac.org/v1/pictograms/nb/search/cat",
             "https://api.arasaac.org/v1/pictograms/en/search/cat",
         ]);
-        expect(screen.getByRole("button", { name: "Tilføj cat" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Vælg cat" })).toBeInTheDocument();
     });
 
     it("uses Norwegian results when there are any", async () => {
@@ -748,8 +807,8 @@ describe("photos from Wikimedia Commons", () => {
         expect(url.searchParams.get("iiurlwidth")).toBe("960"); // a standard Commons width
 
         // Results in Commons' order (index), named after the file.
-        const results = await screen.findAllByRole("button", { name: /^Add / });
-        expect(results.map(b => b.getAttribute("aria-label"))).toEqual(["Add Puppy", "Add Brown dog"]);
+        const results = await screen.findAllByRole("button", { name: /^Select / });
+        expect(results.map(b => b.getAttribute("aria-label"))).toEqual(["Select Puppy", "Select Brown dog"]);
         // The grid uses the standard 330px thumbnail; small originals as they are.
         const thumbs = results.map(b => b.querySelector("img").getAttribute("src"));
         expect(thumbs).toEqual([
@@ -757,7 +816,8 @@ describe("photos from Wikimedia Commons", () => {
             "https://upload.wikimedia.org/thumb/a/ab/Brown_dog.jpg/330px-Brown_dog.jpg?utm_source=commons",
         ]);
 
-        await user.click(screen.getByRole("button", { name: "Add Brown dog" }));
+        await user.click(screen.getByRole("button", { name: "Select Brown dog" }));
+        await user.click(screen.getByRole("button", { name: "Add 1 pictogram" }));
         await waitFor(() => expect(stored()[0].pictograms).toHaveLength(1));
         expect(stored()[0].pictograms[0]).toMatchObject({
             text: "hund", // the search word, editable afterwards

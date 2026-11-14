@@ -13,7 +13,7 @@ async function expectNoHorizontalScroll(page, path) {
 }
 
 const shot = (page, name, testInfo) =>
-    page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: true });
+    page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: !name.startsWith("search") });
 
 test("every screen fits the phone's width", async ({ page }, testInfo) => {
     await openSeededSequence(page);
@@ -81,7 +81,7 @@ test("buttons are big enough to tap", async ({ page }) => {
 test("search, add, relabel and lock by tapping", async ({ page }) => {
     await page.route("https://api.arasaac.org/**", route =>
         route.fulfill({
-            json: [2517, 2518, 2519, 2520, 2521, 2522].map((_id, i) => ({ _id, keywords: [{ keyword: i ? `cat ${i}` : "cat" }] })),
+            json: Array.from({ length: 12 }, (_, i) => 2517 + i).map((_id, i) => ({ _id, keywords: [{ keyword: i ? `cat ${i}` : "cat" }] })),
         })
     );
     await openSeededSequence(page);
@@ -91,7 +91,7 @@ test("search, add, relabel and lock by tapping", async ({ page }) => {
     await page.getByRole("button", { name: "Search", exact: true }).tap();
     // Results are big square tiles, at least three to a row, within the screen.
     const tiles = page.getByTestId("search-results").getByRole("button");
-    await expect(tiles).toHaveCount(6);
+    await expect(tiles).toHaveCount(12);
     const boxes = await Promise.all([0, 1, 2].map(i => tiles.nth(i).boundingBox()));
     expect(new Set(boxes.map(b => Math.round(b.y))).size, "three tiles in the first row").toBe(1);
     for (const b of boxes) {
@@ -100,14 +100,25 @@ test("search, add, relabel and lock by tapping", async ({ page }) => {
     }
     expect(boxes[2].x + boxes[2].width).toBeLessThanOrEqual(page.viewportSize().width);
     await shot(page, "search-results", test.info());
-    await page.getByRole("button", { name: "Add cat", exact: true }).tap();
-    await expect.poll(() => storedTexts(page)).toEqual(["wake up", "eat", "school", "cat"]);
+    // Choose two; the add bar stays on screen, below the results, while they scroll.
+    await page.getByRole("button", { name: "Select cat 11" }).tap();
+    await page.getByRole("button", { name: "Select cat", exact: true }).tap();
+    const addBar = page.getByRole("button", { name: "Add 2 pictograms" });
+    await expect(addBar).toBeInViewport();
+    for (const name of ["Add 2 pictograms", "Clear"]) {
+        const b = await page.getByRole("button", { name }).boundingBox();
+        expect(b.height, name).toBeGreaterThanOrEqual(44);
+        expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize().height);
+    }
+    await shot(page, "search-selected", test.info());
+    await addBar.tap();
+    await expect.poll(() => storedTexts(page)).toEqual(["wake up", "eat", "school", "cat 11", "cat"]);
 
-    await page.getByRole("button", { name: "Edit label of cat" }).tap();
+    await page.getByRole("button", { name: "Edit label of cat", exact: true }).tap();
     const field = page.getByRole("textbox", { name: "Label" });
     await field.fill("kitten");
     await field.press("Enter");
-    await expect.poll(() => storedTexts(page)).toEqual(["wake up", "eat", "school", "kitten"]);
+    await expect.poll(() => storedTexts(page)).toEqual(["wake up", "eat", "school", "cat 11", "kitten"]);
 
     await page.getByRole("button", { name: "Lock editing" }).tap();
     await expect(page.getByRole("button", { name: "Add pictogram" })).toHaveCount(0);
@@ -200,7 +211,8 @@ test("adds a photo from Wikimedia Commons", async ({ page }) => {
     await page.getByRole("tab", { name: "Photos" }).tap();
     await page.getByRole("textbox", { name: "Search pictograms" }).fill("ball");
     await page.getByRole("button", { name: "Search", exact: true }).tap();
-    await page.getByRole("button", { name: "Add Red ball" }).tap();
+    await page.getByRole("button", { name: "Select Red ball" }).tap();
+    await page.getByRole("button", { name: "Add 1 pictogram" }).tap();
 
     await expect.poll(() => storedTexts(page)).toEqual(["wake up", "eat", "school", "ball"]);
     expect((await imageSize(page.getByRole("img", { name: "ball" })))[0]).toBeGreaterThan(0);

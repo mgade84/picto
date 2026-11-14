@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
     Box,
+    Button,
     CircularProgress,
     Dialog,
     DialogTitle,
@@ -55,7 +56,7 @@ function SearchForm({ onSearch }) {
     );
 }
 
-function Results({ loading, error, icons, query, onSelect, caption }) {
+function Results({ loading, error, icons, query, selected, onToggle, caption }) {
     const t = useT();
     if (loading) return <CircularProgress sx={{ m: 2 }} aria-label={t("add.searching")} />;
     if (error) return <Typography color="error">{t("add.failed", { error })}</Typography>;
@@ -68,14 +69,14 @@ function Results({ loading, error, icons, query, onSelect, caption }) {
                     {caption}
                 </Typography>
             )}
-            <IconSelector icons={icons} onSelectIcon={onSelect} />
+            <IconSelector icons={icons} selected={selected} onToggle={onToggle} />
         </>
     );
 }
 
 // These live inside the Dialog, which unmounts its children when closed, so
 // queries reset every time the dialog is reopened.
-function PictogramSearch({ onSelect }) {
+function PictogramSearch({ selected, onToggle }) {
     const t = useT();
     const { language } = useLanguage();
     const locales = SEARCH_LOCALES[language];
@@ -93,7 +94,7 @@ function PictogramSearch({ onSelect }) {
             )}
             <Box sx={{ px: 1, pt: 0.5, pb: 1, textAlign: "center" }}>
                 <Results
-                    {...{ loading, error, icons, query, onSelect }}
+                    {...{ loading, error, icons, query, selected, onToggle }}
                     caption={locales.length > 1 && locale && t("add.resultsIn", { language: t(`language.${locale}`) })}
                 />
             </Box>
@@ -101,7 +102,7 @@ function PictogramSearch({ onSelect }) {
     );
 }
 
-function PhotoSearch({ onSelect }) {
+function PhotoSearch({ selected, onToggle }) {
     const t = useT();
     const [query, setQuery] = useState("");
     const { loading, icons, error } = useCommonsSearch(query);
@@ -115,13 +116,79 @@ function PhotoSearch({ onSelect }) {
                 </Typography>
             )}
             <Box sx={{ px: 1, pt: 0.5, pb: 1, textAlign: "center" }}>
-                <Results {...{ loading, error, icons, query, onSelect }} />
+                <Results {...{ loading, error, icons, query, selected, onToggle }} />
             </Box>
         </>
     );
 }
 
 const SOURCES = ["pictograms", "photos", "own"];
+
+// The dialog's contents. The Dialog unmounts them when closed, so the
+// selection starts empty every time it opens.
+function AdderContent({ onAdd, onClose, source, setSource }) {
+    const t = useT();
+    // Chosen search results, in the order they'll be added. Kept across new
+    // searches and between the Pictograms and Photos tabs.
+    const [selected, setSelected] = useState([]);
+
+    const toggle = icon =>
+        setSelected(list => (list.some(i => i.id === icon.id) ? list.filter(i => i.id !== icon.id) : [...list, icon]));
+
+    const addAll = extra => {
+        for (const icon of [...selected, ...extra]) onAdd(icon);
+        onClose();
+    };
+
+    return (
+        <>
+            <DialogTitle sx={{ pr: 6 }}>
+                {t("add.title")}
+                <IconButton aria-label={t("add.close")} onClick={onClose} sx={{ position: "absolute", right: 8, top: 8 }}>
+                    <CloseIcon />
+                </IconButton>
+            </DialogTitle>
+            <Tabs
+                value={source}
+                onChange={(e, v) => setSource(v)}
+                variant="fullWidth"
+                sx={{ borderBottom: 1, borderColor: "divider", mb: 1 }}
+            >
+                {SOURCES.map(s => (
+                    <Tab key={s} value={s} label={t(`add.tab.${s}`)} />
+                ))}
+            </Tabs>
+            {source === "pictograms" && <PictogramSearch selected={selected} onToggle={toggle} />}
+            {source === "photos" && <PhotoSearch selected={selected} onToggle={toggle} />}
+            {/* An own image is added straight away, after anything already selected. */}
+            {source === "own" && <OwnImageForm onAdd={icon => addAll([icon])} />}
+            {selected.length > 0 && source !== "own" && (
+                <Box
+                    sx={{
+                        position: "sticky",
+                        bottom: 0,
+                        mt: "auto",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 1,
+                        px: 1.5,
+                        py: 1,
+                        bgcolor: "background.paper",
+                        borderTop: 1,
+                        borderColor: "divider",
+                        zIndex: 1,
+                    }}
+                >
+                    <Button onClick={() => setSelected([])}>{t("add.clearSelection")}</Button>
+                    <Button variant="contained" startIcon={<AddIcon />} onClick={() => addAll([])}>
+                        {t("add.addSelected", { n: selected.length })}
+                    </Button>
+                </Box>
+            )}
+        </>
+    );
+}
 
 export default function PictoAdder({ onAdd }) {
     const t = useT();
@@ -130,46 +197,13 @@ export default function PictoAdder({ onAdd }) {
     const theme = useTheme();
     const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
-    const handleSelect = icon => {
-        setOpen(false);
-        onAdd(icon);
-    };
-
     return (
         <>
             <Fab color="primary" aria-label={t("add.button")} onClick={() => setOpen(true)} sx={{ mt: 2 }}>
                 <AddIcon />
             </Fab>
-            <Dialog
-                open={open}
-                onClose={() => setOpen(false)}
-                fullScreen={fullScreen}
-                fullWidth
-                maxWidth="sm"
-            >
-                <DialogTitle sx={{ pr: 6 }}>
-                    {t("add.title")}
-                    <IconButton
-                        aria-label={t("add.close")}
-                        onClick={() => setOpen(false)}
-                        sx={{ position: "absolute", right: 8, top: 8 }}
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </DialogTitle>
-                <Tabs
-                    value={source}
-                    onChange={(e, v) => setSource(v)}
-                    variant="fullWidth"
-                    sx={{ borderBottom: 1, borderColor: "divider", mb: 1 }}
-                >
-                    {SOURCES.map(s => (
-                        <Tab key={s} value={s} label={t(`add.tab.${s}`)} />
-                    ))}
-                </Tabs>
-                {source === "pictograms" && <PictogramSearch onSelect={handleSelect} />}
-                {source === "photos" && <PhotoSearch onSelect={handleSelect} />}
-                {source === "own" && <OwnImageForm onAdd={handleSelect} />}
+            <Dialog open={open} onClose={() => setOpen(false)} fullScreen={fullScreen} fullWidth maxWidth="sm">
+                <AdderContent onAdd={onAdd} onClose={() => setOpen(false)} source={source} setSource={setSource} />
             </Dialog>
         </>
     );
