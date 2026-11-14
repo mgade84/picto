@@ -3,7 +3,6 @@ import { shareOrDownload } from "../share/shareFile";
 import { sheetLayout } from "./layout";
 
 const MM_TO_PT = 72 / 25.4;
-const CELL_PADDING = 2;
 const IMAGE_TIMEOUT_MS = 15000;
 
 // The image's bytes: from IndexedDB for the user's own images, otherwise
@@ -71,10 +70,11 @@ export async function makePdf(sequence, options) {
     const doc = new jsPDF({ orientation, unit: "mm", format: "a4", compress: true });
     doc.setProperties({ title: sequence.name, creator: "Picto" });
     doc.setFont("helvetica", "normal");
-    doc.setLineWidth(0.6);
-    const labelHeight = layout.labelSize * 1.2 + 1;
-    const w = layout.cellWidth;
-    const h = layout.cellHeight;
+    const { cellWidth: w, cellHeight: h, border, radius, labelHeight } = layout;
+    // Border plus padding: the picture is the square inside it, the label right below.
+    const inset = border + layout.padding;
+    const side = w - 2 * inset;
+    doc.setLineWidth(border);
 
     layout.pages.forEach((cells, pageIndex) => {
         if (pageIndex > 0) doc.addPage("a4", orientation);
@@ -97,25 +97,26 @@ export async function makePdf(sequence, options) {
         doc.setFontSize(layout.labelSize * MM_TO_PT);
         for (const { index, x, y } of cells) {
             const p = pictograms[index];
-            doc.roundedRect(x, y, w, h, 2, 2, "S");
-            const box = { w: w - 2 * CELL_PADDING, h: h - 2 * CELL_PADDING - labelHeight };
+            // The stroke is centred on the path, so inset it by half its width
+            // to keep it inside the cell, like the CSS border.
+            doc.roundedRect(x + border / 2, y + border / 2, w - border, h - border, radius - border / 2, radius - border / 2, "S");
             const img = images[index];
             if (img) {
-                const s = Math.min(box.w / img.width, box.h / img.height);
+                const s = Math.min(side / img.width, side / img.height);
                 const iw = img.width * s;
                 const ih = img.height * s;
                 doc.addImage(
                     img.data,
                     "PNG",
-                    x + CELL_PADDING + (box.w - iw) / 2,
-                    y + CELL_PADDING + (box.h - ih) / 2,
+                    x + inset + (side - iw) / 2,
+                    y + inset + (side - ih) / 2,
                     iw,
                     ih,
                     undefined,
                     "FAST"
                 );
             }
-            doc.text(fit(doc, p.text, w - 2 * CELL_PADDING), x + w / 2, y + h - CELL_PADDING - labelHeight / 2 + 0.5, {
+            doc.text(fit(doc, p.text, side), x + w / 2, y + inset + side + labelHeight / 2, {
                 align: "center",
                 baseline: "middle",
             });

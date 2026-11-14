@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PER_LINE, autoPerLine, sheetLayout } from "./layout";
+import { CELL, MAX_PER_LINE, autoPerLine, sheetLayout } from "./layout";
 
 const cellsOf = layout => layout.pages.flat();
 const distinct = (cells, key) => new Set(cells.map(c => Math.round(c[key] * 1000))).size;
@@ -127,5 +127,30 @@ describe("any layout", () => {
                 }
             }
         }
+    });
+});
+
+describe("spacing", () => {
+    it("scales with the pictogram, for small and large ones alike", () => {
+        for (const perLine of [1, 3, 7, 12]) {
+            const l = sheetLayout(12, { perLine, wrap: true });
+            const w = l.cellWidth;
+            expect(l.gap / w).toBeCloseTo(CELL.gap);
+            expect(l.padding / w).toBeCloseTo(CELL.padding);
+            expect(l.border / w).toBeCloseTo(CELL.border);
+            expect(l.labelSize / w).toBeCloseTo(CELL.label);
+            // A square picture inside border and padding, then the label line.
+            expect(l.cellHeight).toBeCloseTo(w + l.labelHeight);
+            const [a, b] = l.pages[0];
+            if (b) expect(b.x - (a.x + w)).toBeCloseTo(l.gap);
+        }
+    });
+
+    it("lets a full row of small pictograms use the page's width", () => {
+        const l = sheetLayout(7, { perLine: 7 }); // landscape: width is the limit
+        const row = l.pages[0];
+        expect(row[0].x).toBeCloseTo(12);
+        expect(row[6].x + l.cellWidth).toBeCloseTo(l.page.width - 12);
+        expect(l.gap).toBeLessThan(3); // was a fixed 6 mm
     });
 });

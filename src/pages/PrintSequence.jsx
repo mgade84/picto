@@ -95,7 +95,7 @@ const ellipsis = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "elli
 
 /** One A4 page, laid out in millimetres so it prints at exactly this size. */
 function Sheet({ sequence, layout, cells, pageIndex }) {
-    const { page, cellWidth, cellHeight, labelSize } = layout;
+    const { page, cellWidth, cellHeight, border, padding, radius, labelSize, labelHeight } = layout;
     const mm = v => `${v}mm`;
 
     return (
@@ -141,18 +141,18 @@ function Sheet({ sequence, layout, cells, pageIndex }) {
                             top: mm(y),
                             width: mm(cellWidth),
                             height: mm(cellHeight),
-                            border: "0.6mm solid #000",
-                            borderRadius: "2mm",
+                            border: `${mm(border)} solid #000`,
+                            borderRadius: mm(radius),
                             display: "flex",
                             flexDirection: "column",
                             alignItems: "center",
-                            p: "2mm",
+                            p: mm(padding),
                             boxSizing: "border-box",
                             overflow: "hidden",
                         }}
                     >
                         <PrintImage img={p.img} alt={p.text} />
-                        <Box sx={{ fontSize: mm(labelSize), lineHeight: 1.2, mt: "1mm", maxWidth: "100%", ...ellipsis }}>
+                        <Box sx={{ fontSize: mm(labelSize), lineHeight: mm(labelHeight), maxWidth: "100%", ...ellipsis }}>
                             {p.text}
                         </Box>
                     </Box>
