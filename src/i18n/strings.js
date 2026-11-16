@@ -232,6 +232,7 @@ const da = {
     "privacy.deleting.text":
         "»Ryd« under Indstillinger sletter alle sekvenser. Sletter du webstedets data i browseren, forsvinder alt, også dine egne billeder.",
     "about.createdBy": "Lavet af Mikkel Gade",
+    "about.source": "Kildekoden på GitHub",
     "about.version": "Version {version}",
 };
 
@@ -453,6 +454,7 @@ const en = {
     "privacy.deleting.text":
         "“Clear” in Settings deletes all sequences. Clearing this site's data in the browser removes everything, including your own images.",
     "about.createdBy": "Created by Mikkel Gade",
+    "about.source": "Source code on GitHub",
     "about.version": "Version {version}",
 };
 

@@ -5,6 +5,8 @@ import { useT } from "../i18n/languageContext";
 import { AppVersion } from "../SiteMap";
 import logoUrl from "../logo.svg";
 
+const SOURCE_URL = "https://github.com/mgade84/picto";
+
 // Every Wikimedia Commons photo in use, once each, with author and licence
 // (several Commons licences require crediting the author).
 function PhotoCredits() {
@@ -101,7 +103,12 @@ export default function About() {
             <Divider sx={{ my: 2 }} />
             <Privacy />
             <Divider sx={{ my: 2 }} />
-            <Typography sx={{ mb: 2 }}>{t("about.createdBy")}</Typography>
+            <Typography sx={{ mb: 1 }}>{t("about.createdBy")}</Typography>
+            <Typography sx={{ mb: 2 }}>
+                <Link href={SOURCE_URL} target="_blank" rel="noopener">
+                    {t("about.source")}
+                </Link>
+            </Typography>
             <Typography color="text.secondary">
                 {t("about.version", { version: AppVersion })}
             </Typography>

@@ -862,6 +862,14 @@ describe("about page", () => {
         expect(privacy).toHaveTextContent(/only the search word is sent to ARASAAC .* or Wikimedia Commons/);
     });
 
+    it("links to the source code", () => {
+        renderApp("/about");
+        expect(screen.getByRole("link", { name: "Source code on GitHub" })).toHaveAttribute(
+            "href",
+            "https://github.com/mgade84/picto"
+        );
+    });
+
     it("is in Danish", () => {
         renderApp("/about", { language: null });
         expect(screen.getByRole("img", { name: "Picto-logo" })).toBeInTheDocument();
