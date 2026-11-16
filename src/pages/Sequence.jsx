@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, IconButton, Link, Snackbar, Stack, Typography } from "@mui/material";
 import ShareIcon from "@mui/icons-material/Share";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import { Link as RouterLink, useParams } from "react-router";
 import BackHeader from "../components/BackHeader";
 import ShareDialog from "../components/ShareDialog";
@@ -10,6 +11,7 @@ import SortablePictograms from "../components/SortablePictograms";
 import Pictogram from "../components/Pictogram";
 import { useCollections } from "../context/collectionsContext";
 import { useEditLock } from "../context/editLockContext";
+import { useProgress } from "../context/progressContext";
 import { useT } from "../i18n/languageContext";
 import { Pages } from "../SiteMap";
 
@@ -25,6 +27,7 @@ export default function Sequence() {
         relabelPictogram,
     } = useCollections();
     const { locked } = useEditLock();
+    const progress = useProgress();
     const sequence = collections.find(c => c.id === id);
     // Last deleted pictogram and where it was, for the Undo snackbar. Kept
     // after closing so the message doesn't blank out while it animates away.
@@ -49,6 +52,13 @@ export default function Sequence() {
         setDeleted({ pictogram: sequence.pictograms[index], index, open: true });
         removePictogram(id, pictoId);
     };
+
+    // Marking done works whether or not editing is locked.
+    const isDone = pictoId => progress.isDone(id, pictoId);
+    const toggleDone = pictoId => progress.toggleDone(id, pictoId);
+    const started = progress.hasProgress(id);
+    // Once something is done, the next card to do is highlighted.
+    const currentId = started ? sequence.pictograms.find(p => !isDone(p.id))?.id : null;
 
     const handleUndo = () => {
         insertPictogram(id, deleted.pictogram, deleted.index);
@@ -77,9 +87,23 @@ export default function Sequence() {
                     {t("sequence.hint")}
                 </Typography>
             )}
+            {started && (
+                <Button startIcon={<RestartAltIcon />} onClick={() => progress.restart(id)} sx={{ mt: 1 }}>
+                    {t("progress.restart")}
+                </Button>
+            )}
             {locked ? (
                 // Read-only: plain cards, no drag and drop, static labels.
-                sequence.pictograms.map(p => <Pictogram key={p.id} data={p} sx={{ cursor: "default" }} />)
+                sequence.pictograms.map(p => (
+                    <Pictogram
+                        key={p.id}
+                        data={p}
+                        done={isDone(p.id)}
+                        current={p.id === currentId}
+                        onToggleDone={() => toggleDone(p.id)}
+                        sx={{ cursor: "default" }}
+                    />
+                ))
             ) : (
                 <>
                     <SortablePictograms
@@ -87,6 +111,9 @@ export default function Sequence() {
                         onReorder={(fromId, toId) => reorderPictogram(id, fromId, toId)}
                         onDelete={handleDelete}
                         onRelabel={(pictoId, text) => relabelPictogram(id, pictoId, text)}
+                        onToggleDone={toggleDone}
+                        isDone={isDone}
+                        currentId={currentId}
                     />
                     <PictoAdder onAdd={icon => addPictogram(id, icon)} />
                 </>

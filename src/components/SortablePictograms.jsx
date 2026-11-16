@@ -30,7 +30,7 @@ function collisionDetection(args) {
     return overBin.length > 0 ? overBin : closestCenter({ ...args, droppableContainers: cards });
 }
 
-function SortablePictogram({ data, onRelabel, onDelete }) {
+function SortablePictogram({ data, onRelabel, onDelete, onToggleDone, done, current }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
         useSortable({ id: data.id });
 
@@ -39,6 +39,9 @@ function SortablePictogram({ data, onRelabel, onDelete }) {
             ref={setNodeRef}
             data={data}
             onRelabel={onRelabel}
+            onToggleDone={onToggleDone}
+            done={done}
+            current={current}
             dragging={isDragging}
             style={{ transform: CSS.Transform.toString(transform), transition }}
             {...attributes}
@@ -63,7 +66,7 @@ function SortablePictogram({ data, onRelabel, onDelete }) {
  * (shown while dragging) to delete. Mouse drags start after 8px of movement,
  * touch drags after a 250ms press so the page can still be scrolled.
  */
-export default function SortablePictograms({ pictograms, onReorder, onDelete, onRelabel }) {
+export default function SortablePictograms({ pictograms, onReorder, onDelete, onRelabel, onToggleDone, isDone, currentId }) {
     const t = useT();
     const [active, setActive] = useState(null); // { id, keyboard }
     const [overBin, setOverBin] = useState(false);
@@ -131,6 +134,9 @@ export default function SortablePictograms({ pictograms, onReorder, onDelete, on
                         data={p}
                         onRelabel={text => onRelabel(p.id, text)}
                         onDelete={() => onDelete(p.id)}
+                        onToggleDone={() => onToggleDone(p.id)}
+                        done={isDone(p.id)}
+                        current={p.id === currentId}
                     />
                 ))}
             </SortableContext>
@@ -140,6 +146,7 @@ export default function SortablePictograms({ pictograms, onReorder, onDelete, on
                 {activePictogram && (
                     <Pictogram
                         data={activePictogram}
+                        done={isDone(activePictogram.id)}
                         overlay
                         sx={{ m: 0, opacity: overBin ? 0.6 : 1, transform: overBin ? "scale(0.6)" : "rotate(2deg)", transition: "transform 120ms, opacity 120ms" }}
                     />

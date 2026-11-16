@@ -6,6 +6,7 @@ import CollectionsProvider from "./context/CollectionsProvider";
 import DrawerProvider from "./context/DrawerProvider";
 import EditLockProvider from "./context/EditLockProvider";
 import PreferencesProvider from "./context/PreferencesProvider";
+import ProgressProvider from "./context/ProgressProvider";
 import LanguageProvider from "./i18n/LanguageProvider";
 import About from "./pages/About";
 import CollectionList from "./pages/CollectionList";
@@ -20,6 +21,7 @@ export default function App() {
         <LanguageProvider>
             <PreferencesProvider>
                 <CollectionsProvider>
+                    <ProgressProvider>
                     <EditLockProvider>
                         <DrawerProvider>
                             <TopBar />
@@ -36,6 +38,7 @@ export default function App() {
                             <Route path="*" element={<CollectionList />} />
                         </Routes>
                     </EditLockProvider>
+                    </ProgressProvider>
                 </CollectionsProvider>
             </PreferencesProvider>
         </LanguageProvider>

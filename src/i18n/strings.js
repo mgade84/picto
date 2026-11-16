@@ -57,7 +57,9 @@ const da = {
     "pictogram.deleted": "»{label}« er slettet",
     "pictogram.undo": "Fortryd",
     "sequence.hint":
-        "Træk for at flytte. Træk over i skraldespanden for at slette. Tryk på teksten for at rette den.",
+        "Tryk på et billede, når det er klaret. Træk for at flytte, over i skraldespanden for at slette. Tryk på teksten for at rette den.",
+    "progress.toggle": "Klaret: {label}",
+    "progress.restart": "Start forfra",
     "dnd.instructions":
         "Tryk mellemrum for at samle piktogrammet op. Brug pil op og pil ned til at flytte det, mellemrum for at slippe det og Escape for at fortryde. Tryk Delete for at slette det.",
     "dnd.start": "Samlede {label} op, position {pos} af {total}.",
@@ -280,7 +282,9 @@ const en = {
     "pictogram.bin": "Drop here to delete",
     "pictogram.deleted": "“{label}” deleted",
     "pictogram.undo": "Undo",
-    "sequence.hint": "Drag to reorder. Drag onto the bin to delete. Tap the text to edit it.",
+    "sequence.hint": "Tap a picture when it's done. Drag to reorder, onto the bin to delete. Tap the text to edit it.",
+    "progress.toggle": "Done: {label}",
+    "progress.restart": "Start over",
     "dnd.instructions":
         "Press space to pick up the pictogram. Use the up and down arrows to move it, space to drop it and Escape to cancel. Press Delete to delete it.",
     "dnd.start": "Picked up {label}, position {pos} of {total}.",

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { card, imageSize, landscapePhoto, openSeededSequence, storedTexts, stubCommons } from "./helpers";
+import { card, imageSize, storedProgress, landscapePhoto, openSeededSequence, storedTexts, stubCommons } from "./helpers";
 
 // Runs on the phone projects (iPhone SE (3rd gen) on WebKit, Pixel 7 on
 // Chromium): every screen must fit the width without sideways scrolling, and
@@ -61,6 +61,29 @@ test("a pictogram card gives most of its room to the picture", async ({ page }) 
     expect(label.height).toBeGreaterThanOrEqual(44);
     expect(label.y + label.height / 2).toBeGreaterThan(imgBox.y + imgBox.height);
     expect(cardBox.y + cardBox.height - (imgBox.y + imgBox.height)).toBeLessThan(40);
+});
+
+test("tapping a picture marks it done: faded, half size, next one highlighted", async ({ page }, testInfo) => {
+    await openSeededSequence(page);
+    const full = await card(page, "wake up").boundingBox();
+    await page.getByRole("button", { name: "Done: wake up" }).tap();
+    await expect(page.getByRole("button", { name: "Done: wake up" })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await card(page, "wake up").boundingBox()).width).toBeCloseTo(full.width / 2, 0);
+    await expect(page.getByRole("button", { name: "Start over" })).toBeVisible();
+    await expectNoHorizontalScroll(page, "done");
+    // The label is still a full-size tap target on a small card.
+    const label = await page.getByRole("button", { name: "Edit label of wake up" }).boundingBox();
+    expect(label.height).toBeGreaterThanOrEqual(44);
+    await shot(page, "done", testInfo);
+
+    // Also when locked, and it survives a reload.
+    await page.getByRole("button", { name: "Lock editing" }).tap();
+    await page.getByRole("button", { name: "Done: eat" }).tap();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Done: eat" })).toHaveAttribute("aria-pressed", "true");
+    expect(Object.values(await storedProgress(page))[0]).toHaveLength(2);
+    await page.getByRole("button", { name: "Start over" }).tap();
+    expect(await storedProgress(page)).toEqual({});
 });
 
 test("buttons are big enough to tap", async ({ page }) => {

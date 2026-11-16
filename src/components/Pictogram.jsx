@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Box, ButtonBase, CardMedia, InputBase, Paper, Typography } from "@mui/material";
 import { useT } from "../i18n/languageContext";
 import useImageSrc from "../images/useImageSrc";
@@ -43,7 +44,7 @@ function LabelEditor({ text, onSave, onCancel }) {
     );
 }
 
-function Label({ text, onRelabel }) {
+function Label({ text, onRelabel, fontSize }) {
     const t = useT();
     const [editing, setEditing] = useState(false);
 
@@ -66,31 +67,42 @@ function Label({ text, onRelabel }) {
             onKeyDown={e => e.stopPropagation()}
             sx={{ width: "100%", minHeight: 44, borderRadius: 1, "&:hover": { bgcolor: "action.hover" } }}
         >
-            <Typography noWrap sx={{ fontSize: "1.1rem" }}>
+            <Typography noWrap sx={{ fontSize, color: "inherit" }}>
                 {text}
             </Typography>
         </ButtonBase>
     );
 }
 
+// A done card is faded and half the size, so the ones still to do stand out.
+const FULL = { width: 200, picture: 180, font: "1.1rem" };
+const DONE = { width: 100, picture: 90, font: "0.8rem" };
+
 /**
  * A pictogram card. Extra props (drag listeners, ref, style) go to the card
- * itself. Without `onRelabel` the label is static (used for the drag overlay).
+ * itself. Without `onRelabel` the label is static (used for the drag overlay
+ * and locked sequences). With `onToggleDone`, tapping the picture marks the
+ * card done or not; `current` highlights the next card to do.
  */
-export default function Pictogram({ data, onRelabel, dragging, overlay, sx, ...cardProps }) {
+export default function Pictogram({ data, onRelabel, onToggleDone, done, current, dragging, overlay, sx, ...cardProps }) {
+    const t = useT();
     const { img, text } = data;
     const src = useImageSrc(img);
+    const size = done ? DONE : FULL;
 
     return (
         <Paper
             elevation={overlay ? 12 : 5}
             {...cardProps}
             sx={{
-                width: 200,
+                width: size.width,
                 m: "8px",
                 // Little padding, so the picture gets the room.
-                p: "6px 6px 0",
-                border: "2px solid",
+                p: done ? "3px 3px 0" : "6px 6px 0",
+                border: current ? "4px solid" : "2px solid",
+                borderColor: done ? "grey.400" : current ? "primary.main" : "text.primary",
+                color: done ? "text.secondary" : "text.primary",
+                transition: "width 200ms, padding 200ms",
                 cursor: overlay ? "grabbing" : "grab",
                 opacity: dragging ? 0.3 : 1,
                 userSelect: "none",
@@ -102,20 +114,61 @@ export default function Pictogram({ data, onRelabel, dragging, overlay, sx, ...c
                 ...sx,
             }}
         >
-            <CardMedia
-                component="img"
-                image={src}
-                alt={text}
-                draggable={false}
-                sx={{ height: 180, objectFit: "contain", pointerEvents: "none" }}
-            />
+            <Box sx={{ position: "relative" }}>
+                <CardMedia
+                    component="img"
+                    image={src}
+                    alt={text}
+                    draggable={false}
+                    sx={{
+                        height: size.picture,
+                        objectFit: "contain",
+                        pointerEvents: "none",
+                        opacity: done ? 0.35 : 1,
+                        transition: "height 200ms, opacity 200ms",
+                    }}
+                />
+                {done && (
+                    <CheckCircleIcon
+                        aria-hidden
+                        data-testid="done-mark"
+                        sx={{
+                            position: "absolute",
+                            inset: 0,
+                            m: "auto",
+                            fontSize: size.picture * 0.6,
+                            color: "success.main",
+                            bgcolor: "#fff",
+                            borderRadius: "50%",
+                            pointerEvents: "none",
+                        }}
+                    />
+                )}
+                {onToggleDone && (
+                    // Over the picture rather than around it, so the picture keeps
+                    // its own name. A tap toggles; a long press still drags the card.
+                    <ButtonBase
+                        aria-label={t("progress.toggle", { label: text })}
+                        aria-pressed={Boolean(done)}
+                        onClick={onToggleDone}
+                        // Space/Enter toggle here instead of starting a keyboard drag.
+                        onKeyDown={e => e.stopPropagation()}
+                        sx={{
+                            position: "absolute",
+                            inset: 0,
+                            borderRadius: 1,
+                            "&.Mui-focusVisible": { outline: 3, outlineColor: "primary.main" },
+                        }}
+                    />
+                )}
+            </Box>
             {/* The label's tap target stays 44 px tall but overlaps the picture's
                 edge and the card's bottom border, so the text sits close to both. */}
             <Box sx={{ position: "relative", textAlign: "center", mt: "-10px", mb: "-6px" }}>
                 {onRelabel ? (
-                    <Label text={text} onRelabel={onRelabel} />
+                    <Label text={text} onRelabel={onRelabel} fontSize={size.font} />
                 ) : (
-                    <Typography noWrap sx={{ fontSize: "1.1rem", lineHeight: "44px" }}>
+                    <Typography noWrap sx={{ fontSize: size.font, lineHeight: "44px", color: "inherit" }}>
                         {text}
                     </Typography>
                 )}

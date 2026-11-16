@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bin, card, centerOf, openSeededSequence, storedTexts } from "./helpers";
+import { bin, card, centerOf, openSeededSequence, storedProgress, storedTexts } from "./helpers";
 
 // Playwright has no touch-drag API, so raw touch events go through the
 // Chrome DevTools Protocol.
@@ -39,6 +39,9 @@ test("long-press and drag reorders on touch", async ({ page }) => {
     await t.end();
 
     await expect.poll(() => storedTexts(page)).toEqual(["school", "wake up", "eat"]);
+    // The long press began on the picture, but didn't mark it done.
+    await page.waitForTimeout(300);
+    expect(await storedProgress(page)).toEqual({});
 });
 
 test("long-press and drag onto the bin deletes on touch", async ({ page }) => {

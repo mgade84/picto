@@ -475,6 +475,79 @@ describe("edit lock", () => {
     });
 });
 
+describe("marking done", () => {
+    const doneButton = label => screen.getByRole("button", { name: `Done: ${label}` });
+    const progress = () => JSON.parse(localStorage.getItem("progress") ?? "{}");
+
+    it("marks a pictogram done by tapping its picture, and undoes it", async () => {
+        seed([MORNING]);
+        const user = userEvent.setup();
+        renderApp("/sequence/m");
+        expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
+
+        await user.click(doneButton("wake up"));
+        expect(doneButton("wake up")).toHaveAttribute("aria-pressed", "true");
+        expect(doneButton("eat")).toHaveAttribute("aria-pressed", "false");
+        expect(screen.getAllByTestId("done-mark")).toHaveLength(1);
+        expect(progress()).toEqual({ m: ["a"] });
+        // Progress isn't part of the sequence (so not of backups or shares).
+        expect(stored()[0].pictograms[0]).not.toHaveProperty("done");
+
+        await user.click(doneButton("wake up"));
+        expect(doneButton("wake up")).toHaveAttribute("aria-pressed", "false");
+        expect(progress()).toEqual({});
+    });
+
+    it("keeps progress after a reload until Start over", async () => {
+        seed([MORNING]);
+        const user = userEvent.setup();
+        renderApp("/sequence/m");
+        await user.click(doneButton("wake up"));
+        await user.click(doneButton("eat"));
+        cleanup();
+
+        renderApp("/sequence/m");
+        expect(doneButton("wake up")).toHaveAttribute("aria-pressed", "true");
+        expect(doneButton("eat")).toHaveAttribute("aria-pressed", "true");
+        await user.click(screen.getByRole("button", { name: "Start over" }));
+        expect(doneButton("wake up")).toHaveAttribute("aria-pressed", "false");
+        expect(screen.queryByTestId("done-mark")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
+    });
+
+    it("works while editing is locked", async () => {
+        seed([MORNING]);
+        localStorage.setItem("editLocked", "true");
+        const user = userEvent.setup();
+        renderApp("/sequence/m");
+        await user.click(doneButton("eat"));
+        expect(doneButton("eat")).toHaveAttribute("aria-pressed", "true");
+        await user.click(screen.getByRole("button", { name: "Start over" }));
+        expect(doneButton("eat")).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("toggles with the keyboard without starting a drag", async () => {
+        seed([MORNING]);
+        const user = userEvent.setup();
+        renderApp("/sequence/m");
+        doneButton("school").focus();
+        await user.keyboard(" ");
+        expect(doneButton("school")).toHaveAttribute("aria-pressed", "true");
+        expect(stored()[0].pictograms.map(p => p.text)).toEqual(["wake up", "eat", "school"]);
+    });
+
+    it("ignores pictograms that were deleted, and other sequences", async () => {
+        seed([MORNING, EVENING]);
+        localStorage.setItem("progress", JSON.stringify({ m: ["gone", "b"], e: ["d"], x: "junk" }));
+        renderApp("/sequence/m");
+        expect(doneButton("eat")).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getAllByTestId("done-mark")).toHaveLength(1);
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: "Start over" }));
+        expect(progress()).toEqual({ e: ["d"] });
+    });
+});
+
 describe("bin position", () => {
     const binEl = () => document.querySelector("[data-side]");
 

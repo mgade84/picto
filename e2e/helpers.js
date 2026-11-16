@@ -124,3 +124,8 @@ export async function imageSize(locator) {
     await expect.poll(() => locator.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
     return locator.evaluate(img => [img.naturalWidth, img.naturalHeight]);
 }
+
+/** The stored done-ids per sequence ({} when nothing is done). */
+export async function storedProgress(page) {
+    return page.evaluate(() => JSON.parse(localStorage.getItem("progress") ?? "{}"));
+}

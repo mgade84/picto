@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bin, card, centerOf, openSeededSequence, storedTexts } from "./helpers";
+import { bin, card, centerOf, openSeededSequence, storedProgress, storedTexts } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
     await openSeededSequence(page);
@@ -25,6 +25,8 @@ test("drags a card to reorder", async ({ page }) => {
     await page.mouse.up();
 
     await expect.poll(() => storedTexts(page)).toEqual(["school", "wake up", "eat"]);
+    // The drag started on the picture, but didn't mark it done.
+    expect(await storedProgress(page)).toEqual({});
     await expect(bin(page)).toHaveCSS("opacity", "0");
 
     // The cards on screen follow, and the order survives a reload.
@@ -127,3 +129,13 @@ for (const side of ["left", "right"]) {
         await expect.poll(() => storedTexts(page)).toEqual(["wake up", "school"]);
     });
 }
+
+test("clicking the picture marks it done; the card shrinks and the next one is highlighted", async ({ page }) => {
+    const before = await card(page, "eat").boundingBox();
+    await page.getByRole("button", { name: "Done: eat" }).click();
+    await expect(page.getByRole("button", { name: "Done: eat" })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await card(page, "eat").boundingBox()).width).toBeCloseTo(before.width / 2, 0);
+    expect(await storedProgress(page)).toEqual({ s1: [expect.any(String)] });
+    expect(await storedTexts(page)).toEqual(["wake up", "eat", "school"]);
+});
+
