@@ -10,8 +10,6 @@ import {
     ListItemText,
     Paper,
     Typography,
-    useMediaQuery,
-    useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -32,16 +30,17 @@ function Thumb({ img, sx }) {
     return <Avatar variant="rounded" src={useImageSrc(img)} alt="" sx={sx} />;
 }
 
-// Up to three overlapping thumbnails of the first pictograms; one on phones
-// so the name gets the room.
+// Up to three overlapping thumbnails of the first pictograms, on phones too.
+// They overlap by almost half, so the name still gets the room.
+const THUMB = 40;
+const OVERLAP = 22;
+
 function Preview({ pictograms }) {
-    const theme = useTheme();
-    const phone = useMediaQuery(theme.breakpoints.down("sm"));
-    const thumbs = pictograms.slice(0, phone ? 1 : 3);
-    const size = 44;
+    const thumbs = pictograms.slice(0, 3);
+    const size = THUMB;
 
     return (
-        <Box sx={{ display: "flex", flexShrink: 0, width: phone ? size : size + 2 * (size - 14) }}>
+        <Box data-testid="sequence-preview" sx={{ display: "flex", flexShrink: 0, width: size + 2 * (size - OVERLAP) }}>
             {thumbs.length === 0 ? (
                 <Avatar variant="rounded" sx={{ width: size, height: size, bgcolor: "action.hover", color: "text.secondary" }}>
                     <ViewListIcon />
@@ -54,7 +53,7 @@ function Preview({ pictograms }) {
                         sx={{
                             width: size,
                             height: size,
-                            ml: i === 0 ? 0 : "-14px",
+                            ml: i === 0 ? 0 : `-${OVERLAP}px`,
                             zIndex: 3 - i,
                             bgcolor: "common.white",
                             border: 1,
@@ -78,13 +77,13 @@ function SequenceRow({ sequence, locked, onRename, onDelete }) {
             <ListItemButton
                 component={Link}
                 to={sequencePath(sequence.id)}
-                sx={{ flex: "1 1 auto", minWidth: 0, gap: 1.5, py: 1.25 }}
+                sx={{ flex: "1 1 auto", minWidth: 0, gap: 1, py: 1.25, pl: 1, pr: 0.5 }}
             >
                 <Preview pictograms={sequence.pictograms} />
                 <ListItemText
                     primary={sequence.name}
                     secondary={t("count", { n: sequence.pictograms.length })}
-                    slotProps={{ primary: { noWrap: true } }}
+                    slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
                     sx={{ minWidth: 0 }}
                 />
             </ListItemButton>

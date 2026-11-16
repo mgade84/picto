@@ -47,6 +47,9 @@ test("every screen fits the phone's width", async ({ page }, testInfo) => {
         expect(name.x + name.width, `"${text}" overlaps its buttons`).toBeLessThanOrEqual(action.x);
         expect(name.width).toBeGreaterThan(60);
     }
+    // The first three pictograms are previewed on phones too.
+    const morning = page.getByRole("listitem").filter({ hasText: "Morning" });
+    await expect(morning.getByTestId("sequence-preview").locator("img")).toHaveCount(3);
 });
 
 test("a pictogram card gives most of its room to the picture", async ({ page }) => {
