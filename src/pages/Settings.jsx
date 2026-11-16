@@ -9,6 +9,7 @@ import {
     FormLabel,
     Radio,
     RadioGroup,
+    Switch,
     Typography,
 } from "@mui/material";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -80,6 +81,29 @@ function BinSidePicker() {
     );
 }
 
+function MarkDoneSwitch() {
+    const t = useT();
+    const { markDone, setPreference } = usePreferences();
+
+    return (
+        <FormControl sx={{ mb: 3, display: "flex" }}>
+            <FormControlLabel
+                control={
+                    <Switch
+                        checked={markDone}
+                        onChange={e => setPreference("markDone", e.target.checked)}
+                        slotProps={{ input: { "aria-describedby": "mark-done-help" } }}
+                    />
+                }
+                label={t("settings.markDone")}
+            />
+            <FormHelperText id="mark-done-help" sx={{ mx: 0 }}>
+                {t("settings.markDoneHelp")}
+            </FormHelperText>
+        </FormControl>
+    );
+}
+
 function BackupSection() {
     const t = useT();
     const { collections } = useCollections();
@@ -132,6 +156,7 @@ export default function Settings() {
 
             <LanguagePicker />
             <BinSidePicker />
+            <MarkDoneSwitch />
 
             <BackupSection />
 

@@ -536,6 +536,38 @@ describe("marking done", () => {
         expect(stored()[0].pictograms.map(p => p.text)).toEqual(["wake up", "eat", "school"]);
     });
 
+    it("can be switched off in Settings, keeping progress for when it's back on", async () => {
+        seed([MORNING]);
+        localStorage.setItem("progress", JSON.stringify({ m: ["b"] }));
+        const user = userEvent.setup();
+        renderApp("/settings");
+        const setting = screen.getByRole("switch", { name: "Mark pictograms as done" });
+        expect(setting).toBeChecked(); // on by default
+        await user.click(setting);
+        expect(JSON.parse(localStorage.getItem("preferences")).markDone).toBe(false);
+        cleanup();
+
+        renderApp("/sequence/m");
+        expect(screen.queryByRole("button", { name: /^Done:/ })).not.toBeInTheDocument();
+        expect(screen.queryByTestId("done-mark")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
+        expect(screen.getByText("Drag to reorder. Drag onto the bin to delete. Tap the text to edit it.")).toBeInTheDocument();
+        expect(JSON.parse(localStorage.getItem("progress"))).toEqual({ m: ["b"] });
+        cleanup();
+
+        localStorage.setItem("editLocked", "true");
+        renderApp("/sequence/m");
+        expect(screen.queryByRole("button", { name: /^Done:/ })).not.toBeInTheDocument();
+        cleanup();
+
+        localStorage.removeItem("editLocked");
+        renderApp("/settings");
+        await user.click(screen.getByRole("switch", { name: "Mark pictograms as done" }));
+        cleanup();
+        renderApp("/sequence/m");
+        expect(doneButton("eat")).toHaveAttribute("aria-pressed", "true");
+    });
+
     it("ignores pictograms that were deleted, and other sequences", async () => {
         seed([MORNING, EVENING]);
         localStorage.setItem("progress", JSON.stringify({ m: ["gone", "b"], e: ["d"], x: "junk" }));

@@ -134,7 +134,7 @@ export default function SortablePictograms({ pictograms, onReorder, onDelete, on
                         data={p}
                         onRelabel={text => onRelabel(p.id, text)}
                         onDelete={() => onDelete(p.id)}
-                        onToggleDone={() => onToggleDone(p.id)}
+                        onToggleDone={onToggleDone && (() => onToggleDone(p.id))}
                         done={isDone(p.id)}
                         current={p.id === currentId}
                     />

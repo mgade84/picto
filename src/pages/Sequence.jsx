@@ -11,6 +11,7 @@ import SortablePictograms from "../components/SortablePictograms";
 import Pictogram from "../components/Pictogram";
 import { useCollections } from "../context/collectionsContext";
 import { useEditLock } from "../context/editLockContext";
+import { usePreferences } from "../context/preferencesContext";
 import { useProgress } from "../context/progressContext";
 import { useT } from "../i18n/languageContext";
 import { Pages } from "../SiteMap";
@@ -28,6 +29,7 @@ export default function Sequence() {
     } = useCollections();
     const { locked } = useEditLock();
     const progress = useProgress();
+    const { markDone } = usePreferences();
     const sequence = collections.find(c => c.id === id);
     // Last deleted pictogram and where it was, for the Undo snackbar. Kept
     // after closing so the message doesn't blank out while it animates away.
@@ -53,10 +55,11 @@ export default function Sequence() {
         removePictogram(id, pictoId);
     };
 
-    // Marking done works whether or not editing is locked.
-    const isDone = pictoId => progress.isDone(id, pictoId);
-    const toggleDone = pictoId => progress.toggleDone(id, pictoId);
-    const started = progress.hasProgress(id);
+    // Marking done (a setting, on by default) works whether or not editing is
+    // locked. Switched off, progress is ignored but kept.
+    const isDone = pictoId => markDone && progress.isDone(id, pictoId);
+    const toggleDone = markDone ? pictoId => progress.toggleDone(id, pictoId) : undefined;
+    const started = markDone && progress.hasProgress(id);
     // Once something is done, the next card to do is highlighted.
     const currentId = started ? sequence.pictograms.find(p => !isDone(p.id))?.id : null;
 
@@ -84,7 +87,7 @@ export default function Sequence() {
                     color="text.secondary"
                     sx={{ maxWidth: 600, px: 2, textAlign: "center" }}
                 >
-                    {t("sequence.hint")}
+                    {t(markDone ? "sequence.hintDone" : "sequence.hint")}
                 </Typography>
             )}
             {started && (
@@ -100,7 +103,7 @@ export default function Sequence() {
                         data={p}
                         done={isDone(p.id)}
                         current={p.id === currentId}
-                        onToggleDone={() => toggleDone(p.id)}
+                        onToggleDone={toggleDone && (() => toggleDone(p.id))}
                         sx={{ cursor: "default" }}
                     />
                 ))

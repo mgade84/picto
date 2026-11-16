@@ -57,6 +57,8 @@ const da = {
     "pictogram.deleted": "»{label}« er slettet",
     "pictogram.undo": "Fortryd",
     "sequence.hint":
+        "Træk for at flytte. Træk over i skraldespanden for at slette. Tryk på teksten for at rette den.",
+    "sequence.hintDone":
         "Tryk på et billede, når det er klaret. Træk for at flytte, over i skraldespanden for at slette. Tryk på teksten for at rette den.",
     "progress.toggle": "Klaret: {label}",
     "progress.restart": "Start forfra",
@@ -130,6 +132,9 @@ const da = {
     "settings.language": "Sprog / Language",
     "settings.binSide": "Skraldespandens placering",
     "settings.binSideHelp": "Hvor skraldespanden vises, når du trækker et piktogram.",
+    "settings.markDone": "Markér piktogrammer som klaret",
+    "settings.markDoneHelp":
+        "Tryk på et billede i en sekvens for at sætte flueben ved det. Klarede piktogrammer bliver mindre og blegere, indtil du trykker »Start forfra«.",
     "settings.left": "Venstre",
     "settings.right": "Højre",
     "storage.title": "Lagerplads",
@@ -282,7 +287,8 @@ const en = {
     "pictogram.bin": "Drop here to delete",
     "pictogram.deleted": "“{label}” deleted",
     "pictogram.undo": "Undo",
-    "sequence.hint": "Tap a picture when it's done. Drag to reorder, onto the bin to delete. Tap the text to edit it.",
+    "sequence.hint": "Drag to reorder. Drag onto the bin to delete. Tap the text to edit it.",
+    "sequence.hintDone": "Tap a picture when it's done. Drag to reorder, onto the bin to delete. Tap the text to edit it.",
     "progress.toggle": "Done: {label}",
     "progress.restart": "Start over",
     "dnd.instructions":
@@ -354,6 +360,9 @@ const en = {
     "settings.language": "Language / Sprog",
     "settings.binSide": "Bin position",
     "settings.binSideHelp": "Where the bin appears while you drag a pictogram.",
+    "settings.markDone": "Mark pictograms as done",
+    "settings.markDoneHelp":
+        "Tap a picture in a sequence to tick it off. Done pictograms get smaller and paler until you tap “Start over”.",
     "settings.left": "Left",
     "settings.right": "Right",
     "storage.title": "Storage",

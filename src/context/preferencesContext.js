@@ -9,6 +9,8 @@ export const PRINT_DIRECTIONS = ["horizontal", "vertical"];
 // Allowed values per preference; the first one is the default.
 export const PREFERENCE_OPTIONS = {
     binSide: BIN_SIDES,
+    // Tapping a picture in a sequence marks it done.
+    markDone: [true, false],
     printOrientation: PRINT_ORIENTATIONS,
     printTitle: [true, false],
     printWrap: [false, true],
