@@ -39,7 +39,7 @@ Visual schedules are widely used with children, and with adults, who benefit fro
   - **as a link**, for sequences with only ARASAAC and Commons pictures. The sequence is packed into the link itself, after the `#`, which browsers never send to a server. The receiver opens it, sees a preview, and taps **Add**.
 
   Imported files and links are checked before anything is saved. Unknown formats are refused, pictures from unknown websites are left out (and counted), embedded images must really be images, and names that already exist get a number, e.g. "Morning (2)".
-- **Start over.** *Settings → Clear* deletes all sequences.
+- **Delete all data.** *Settings → Danger zone → Delete all data* deletes everything Picto keeps on the device (sequences, own images, done marks and settings) after a confirmation, and Picto starts over as if newly installed.
 - **Storage.** *Settings → Storage* shows how much space Picto uses: sequences and settings against the browser's ~5 MB for them (a sequence of 10 pictograms takes about 1.5 kB), and own photos against the space the browser allows for them. There's no limit on sequences. If a change ever can't be saved (storage full or blocked), a red warning says so instead of the change silently disappearing on the next reload.
 
 Picto is made for **phones first** (iPhone and Android), and works on tablets and computers too. Sequences are a single column of large cards that can be held up for a child to see, every button is at least 44 px (Apple's minimum touch target), and no screen scrolls sideways, even at 375 px. It can be added to the Home Screen and opens full screen with its own name and icon.

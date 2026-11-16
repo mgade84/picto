@@ -47,9 +47,28 @@ test("backup, delete everything, restore: sequences and own photos come back", a
     expect(JSON.stringify(backup)).not.toMatch(/binSide|language|editLocked|printOrientation/);
 
     // Delete everything.
-    await page.getByRole("button", { name: "Clear" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Delete all" }).click();
-    await expect(page.getByText("All sequences deleted.")).toBeVisible();
+    await page.getByRole("button", { name: "Delete all data" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete everything" }).click();
+    // Settings are gone too, so the app is back in Danish.
+    await expect(page.getByText("Alle data på enheden er slettet.")).toBeVisible();
+    // The own photo is gone from IndexedDB as well.
+    const ownImages = await page.evaluate(
+        () =>
+            new Promise((resolve, reject) => {
+                const req = indexedDB.open("picto");
+                req.onerror = () => reject(req.error);
+                req.onsuccess = () => {
+                    const count = req.result.transaction("images").objectStore("images").count();
+                    count.onsuccess = () => {
+                        req.result.close();
+                        resolve(count.result);
+                    };
+                };
+            })
+    );
+    expect(ownImages).toBe(0);
+    await page.evaluate(() => localStorage.setItem("language", JSON.stringify("en")));
+    await page.reload();
 
     // Restore.
     await page.getByTestId("import-input").setInputFiles(file);

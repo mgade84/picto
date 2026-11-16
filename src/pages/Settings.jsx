@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+    Alert,
     Box,
     Button,
     CircularProgress,
@@ -19,6 +20,7 @@ import StorageInfo from "../components/StorageInfo";
 import { exportBackup } from "../transfer/transfer";
 import SaveAltIcon from "@mui/icons-material/SaveAlt";
 import { useCollections } from "../context/collectionsContext";
+import { useReset } from "../context/resetContext";
 import { BIN_SIDES, usePreferences } from "../context/preferencesContext";
 import { useLanguage, useT } from "../i18n/languageContext";
 import { LANGUAGES, translate } from "../i18n/strings";
@@ -143,10 +145,20 @@ function BackupSection() {
 
 export default function Settings() {
     const t = useT();
-    const { collections, clearAll } = useCollections();
+    const { collections } = useCollections();
+    const { resetAll, notice, dismissNotice } = useReset();
     const [confirming, setConfirming] = useState(false);
-    const [cleared, setCleared] = useState(false);
+    const [failed, setFailed] = useState(false);
     const n = collections.length;
+
+    const deleteEverything = async () => {
+        setConfirming(false);
+        try {
+            await resetAll();
+        } catch {
+            setFailed(true);
+        }
+    };
 
     return (
         <PictogramBase>
@@ -171,29 +183,29 @@ export default function Settings() {
             <Typography variant="h5" component="h2" gutterBottom>
                 {t("settings.danger")}
             </Typography>
-            <Typography component="div">
-                {t("settings.deleteAll", { n })}{" "}
-                <Button
-                    variant="contained"
-                    color="error"
-                    disabled={n === 0}
-                    onClick={() => setConfirming(true)}
-                >
-                    {t("settings.clear")}
-                </Button>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                {t("settings.deleteAllHelp")}
             </Typography>
-            {cleared && <Typography sx={{ mt: 1 }}>{t("settings.cleared")}</Typography>}
+            <Button variant="contained" color="error" onClick={() => setConfirming(true)}>
+                {t("settings.deleteAll")}
+            </Button>
+            {notice && (
+                <Alert severity="success" onClose={dismissNotice} closeText={t("add.close")} sx={{ mt: 2 }}>
+                    {t("settings.cleared")}
+                </Alert>
+            )}
+            {failed && (
+                <Alert severity="error" onClose={() => setFailed(false)} closeText={t("add.close")} sx={{ mt: 2 }}>
+                    {t("settings.clearFailed")}
+                </Alert>
+            )}
 
             <ConfirmDialog
                 open={confirming}
                 title={t("settings.confirmTitle")}
                 message={t("settings.confirmMessage", { n })}
                 confirmLabel={t("settings.confirmButton")}
-                onConfirm={() => {
-                    clearAll();
-                    setConfirming(false);
-                    setCleared(true);
-                }}
+                onConfirm={deleteEverything}
                 onClose={() => setConfirming(false)}
             />
         </PictogramBase>

@@ -7,7 +7,7 @@ import { LEGACY_KEY, STORAGE_KEY } from "./context/collectionsContext";
 import { LANGUAGE_KEY } from "./i18n/languageContext";
 import { LOCK_KEY } from "./context/editLockContext";
 import { PREFERENCES_KEY } from "./context/preferencesContext";
-import { isLocal, loadImage } from "./images/imageStore";
+import { isLocal, loadImage, saveImage } from "./images/imageStore";
 import { decodeSequence, encodeSequence } from "./transfer/link";
 
 // jsdom can't decode or draw images; the real processing is covered by e2e.
@@ -292,16 +292,43 @@ describe("sequence", () => {
 });
 
 describe("app shell", () => {
-    it("clears all sequences from the settings page", async () => {
+    it("deletes all data from the settings page: sequences, own images, progress and settings", async () => {
         seed([MORNING, EVENING]);
+        const own = await saveImage(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], { type: "image/jpeg" }));
+        localStorage.setItem("progress", JSON.stringify({ m: ["a"] }));
+        localStorage.setItem("preferences", JSON.stringify({ binSide: "right", markDone: false }));
+        localStorage.setItem("pictograms", JSON.stringify([{ img: "x.png", text: "legacy" }]));
         const user = userEvent.setup();
         renderApp("/settings");
 
-        await user.click(screen.getByRole("button", { name: "Clear" }));
-        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete all" }));
+        await user.click(screen.getByRole("button", { name: "Delete all data" }));
+        const dialog = screen.getByRole("dialog", { name: "Delete all data?" });
+        expect(dialog).toHaveTextContent("All 2 sequences, your own images, done marks and settings");
+        await user.click(within(dialog).getByRole("button", { name: "Delete everything" }));
 
-        expect(screen.getByText("All sequences deleted.")).toBeInTheDocument();
+        // The app starts over with defaults, so in Danish.
+        expect(await screen.findByText("Alle data på enheden er slettet.")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Indstillinger" })).toBeInTheDocument();
         expect(stored()).toEqual([]);
+        expect(await loadImage(own)).toBeUndefined();
+        expect(JSON.parse(localStorage.getItem("progress"))).toEqual({});
+        expect(JSON.parse(localStorage.getItem("preferences"))).toMatchObject({ binSide: "left", markDone: true });
+        expect(localStorage.getItem("pictograms")).toBeNull(); // not migrated back in
+        expect(screen.getByRole("switch", { name: "Markér piktogrammer som klaret" })).toBeChecked();
+
+        await user.click(screen.getByRole("button", { name: "Luk" }));
+        expect(screen.queryByText("Alle data på enheden er slettet.")).not.toBeInTheDocument();
+    });
+
+    it("keeps everything when deleting all data is cancelled", async () => {
+        seed([MORNING]);
+        const user = userEvent.setup();
+        renderApp("/settings");
+        await user.click(screen.getByRole("button", { name: "Delete all data" }));
+        expect(screen.getByRole("dialog")).toHaveTextContent("Your sequence, your own images");
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+        await dialogClosed();
+        expect(stored()).toHaveLength(1);
     });
 
     it("navigates via the drawer", async () => {

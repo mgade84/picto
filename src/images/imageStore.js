@@ -69,3 +69,8 @@ export async function deleteUnusedImages(usedRefs) {
     if (unused.length) await run("readwrite", store => unused.forEach(id => store.delete(id)));
     return unused.length;
 }
+
+/** Deletes every stored image (used when deleting all data). */
+export async function deleteAllImages() {
+    await run("readwrite", store => store.clear());
+}

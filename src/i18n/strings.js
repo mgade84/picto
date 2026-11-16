@@ -202,12 +202,15 @@ const da = {
     "link.cancel": "Annuller",
 
     "settings.danger": "Farezone",
-    "settings.deleteAll": "Slet alle sekvenser ({n})",
-    "settings.clear": "Ryd",
-    "settings.cleared": "Alle sekvenser er slettet.",
-    "settings.confirmTitle": "Slet alt?",
-    "settings.confirmMessage": "Alle {n} sekvenser og deres piktogrammer bliver slettet.",
-    "settings.confirmButton": "Slet alle",
+    "settings.deleteAll": "Slet alle data",
+    "settings.deleteAllHelp":
+        "Sletter alt, hvad Picto har gemt på enheden: sekvenser, egne billeder, markeringer og indstillinger. Gem en backup først, hvis du vil kunne få det tilbage.",
+    "settings.cleared": "Alle data på enheden er slettet.",
+    "settings.clearFailed": "Ikke alt kunne slettes. Prøv igen.",
+    "settings.confirmTitle": "Slet alle data?",
+    "settings.confirmMessage": ({ n }) =>
+        `${n === 1 ? "Din sekvens" : `Alle ${n} sekvenser`}, dine egne billeder, markeringer og indstillinger bliver slettet fra enheden. Det kan ikke fortrydes.`,
+    "settings.confirmButton": "Slet alt",
 
     "about.title": "Om Picto",
     "about.intro":
@@ -430,12 +433,15 @@ const en = {
     "link.cancel": "Cancel",
 
     "settings.danger": "Danger zone",
-    "settings.deleteAll": "Delete all sequences ({n})",
-    "settings.clear": "Clear",
-    "settings.cleared": "All sequences deleted.",
-    "settings.confirmTitle": "Delete everything?",
-    "settings.confirmMessage": "All {n} sequences and their pictograms will be deleted.",
-    "settings.confirmButton": "Delete all",
+    "settings.deleteAll": "Delete all data",
+    "settings.deleteAllHelp":
+        "Deletes everything Picto keeps on this device: sequences, own images, done marks and settings. Save a backup first if you may want it back.",
+    "settings.cleared": "All data on this device has been deleted.",
+    "settings.clearFailed": "Not everything could be deleted. Please try again.",
+    "settings.confirmTitle": "Delete all data?",
+    "settings.confirmMessage": ({ n }) =>
+        `${n === 1 ? "Your sequence" : `All ${n} sequences`}, your own images, done marks and settings will be deleted from this device. This can't be undone.`,
+    "settings.confirmButton": "Delete everything",
 
     "about.title": "About Picto",
     "about.intro":

@@ -67,7 +67,6 @@ export default function CollectionsProvider({ children }) {
                 return ids;
             },
             remove: id => updateAll(list => list.filter(c => c.id !== id)),
-            clearAll: () => updateAll(() => []),
 
             addPictogram: (id, icon) =>
                 updatePictograms(id, list => [
