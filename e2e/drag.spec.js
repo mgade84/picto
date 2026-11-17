@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bin, card, centerOf, openSeededSequence, storedProgress, storedTexts } from "./helpers";
+import { addButton, addCat, between, bin, card, centerOf, openSeededSequence, storedProgress, storedTexts, stubCatSearch } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
     await openSeededSequence(page);
@@ -136,6 +136,60 @@ test("clicking the picture marks it done; the card shrinks and the next one is h
     await expect(page.getByRole("button", { name: "Done: eat" })).toHaveAttribute("aria-pressed", "true");
     await expect.poll(async () => (await card(page, "eat").boundingBox()).width).toBeCloseTo(before.width / 2, 0);
     expect(await storedProgress(page)).toEqual({ s1: [expect.any(String)] });
+    expect(await storedTexts(page)).toEqual(["wake up", "eat", "school"]);
+});
+
+test("clicking + adds at the end", async ({ page }) => {
+    await stubCatSearch(page);
+    await addButton(page).click();
+    await addCat(page);
+    await expect.poll(() => storedTexts(page)).toEqual(["wake up", "eat", "school", "cat"]);
+});
+
+test("dragging + between two cards opens a gap and adds there", async ({ page }) => {
+    await stubCatSearch(page);
+    const from = await centerOf(addButton(page));
+    const y = await between(page, "wake up", "eat");
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 20, from.y - 20, { steps: 5 });
+    await expect(bin(page)).toHaveCSS("opacity", "0"); // no bin for adding
+    await page.mouse.move(from.x - 300, y, { steps: 20 });
+
+    // The gap opens right after "wake up".
+    const gap = page.getByTestId("insert-placeholder");
+    await expect(gap).toBeVisible();
+    const gapBox = await gap.boundingBox();
+    const wake = await card(page, "wake up").boundingBox();
+    const eat = await card(page, "eat").boundingBox();
+    expect(gapBox.y).toBeGreaterThan(wake.y + wake.height - 1);
+    expect(gapBox.y + gapBox.height).toBeLessThan(eat.y + 1);
+
+    await page.mouse.up();
+    await expect(gap).toBeHidden();
+    await addCat(page);
+    await expect.poll(() => storedTexts(page)).toEqual(["wake up", "cat", "eat", "school"]);
+});
+
+test("dropping + back on itself, or pressing Escape, adds nothing", async ({ page }) => {
+    const from = await centerOf(addButton(page));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 200, from.y - 200, { steps: 10 });
+    await expect(page.getByTestId("insert-placeholder")).toBeVisible();
+    await page.mouse.move(from.x, from.y, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 200, from.y - 200, { steps: 10 });
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByTestId("insert-placeholder")).toHaveCount(0);
     expect(await storedTexts(page)).toEqual(["wake up", "eat", "school"]);
 });
 

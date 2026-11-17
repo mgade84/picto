@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bin, card, centerOf, openSeededSequence, storedProgress, storedTexts } from "./helpers";
+import { addButton, addCat, between, bin, card, centerOf, openSeededSequence, storedProgress, storedTexts, stubCatSearch } from "./helpers";
 
 // Playwright has no touch-drag API, so raw touch events go through the
 // Chrome DevTools Protocol.
@@ -95,3 +95,27 @@ test("swiping left and right moves between print pages", async ({ page }) => {
     await swipe(box.x + box.width * 0.15, box.x + box.width * 0.85); // swipe right
     await expect(page.getByTestId("page-indicator")).toHaveText("Page 1 of 3");
 });
+
+test("long-press + and drag it between two cards to add there", async ({ page }) => {
+    await stubCatSearch(page);
+    const t = await touch(page);
+    const from = await centerOf(addButton(page));
+    const y = await between(page, "eat", "school");
+
+    await t.start(from);
+    await page.waitForTimeout(400);
+    await t.path(from, { x: from.x - 150, y });
+    await expect(page.getByTestId("insert-placeholder")).toBeVisible();
+    await t.end();
+
+    await addCat(page);
+    await expect.poll(() => storedTexts(page)).toEqual(["wake up", "eat", "cat", "school"]);
+});
+
+test("a tap on + adds at the end", async ({ page }) => {
+    await stubCatSearch(page);
+    await addButton(page).tap();
+    await addCat(page);
+    await expect.poll(() => storedTexts(page)).toEqual(["wake up", "eat", "school", "cat"]);
+});
+

@@ -68,17 +68,22 @@ export default function CollectionsProvider({ children }) {
             },
             remove: id => updateAll(list => list.filter(c => c.id !== id)),
 
-            addPictogram: (id, icon) =>
-                updatePictograms(id, list => [
-                    ...list,
-                    {
+            /**
+             * Adds pictograms made from `icons` (in order) at `index`, or at
+             * the end when `index` is null or out of range.
+             */
+            addPictograms: (id, icons, index = null) =>
+                updatePictograms(id, list => {
+                    const added = icons.map(icon => ({
                         id: uuid(),
                         img: icon.img,
                         text: icon.text,
                         // Photos from Wikimedia Commons keep their author and licence.
                         ...(icon.credit && { credit: icon.credit }),
-                    },
-                ]),
+                    }));
+                    const at = index == null || index < 0 || index > list.length ? list.length : index;
+                    return [...list.slice(0, at), ...added, ...list.slice(at)];
+                }),
             relabelPictogram: (id, pictoId, text) =>
                 updatePictograms(id, list =>
                     list.map(p => (p.id === pictoId ? { ...p, text } : p))

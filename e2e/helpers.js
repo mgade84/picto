@@ -129,3 +129,33 @@ export async function imageSize(locator) {
 export async function storedProgress(page) {
     return page.evaluate(() => JSON.parse(localStorage.getItem("progress") ?? "{}"));
 }
+
+/** The floating + button. */
+export function addButton(page) {
+    return page.getByRole("button", { name: "Add pictogram" });
+}
+
+/** Stubs an ARASAAC search that always answers with one "cat" pictogram. */
+export async function stubCatSearch(page) {
+    await page.route("https://api.arasaac.org/**", route =>
+        route.fulfill({ json: [{ _id: 2517, keywords: [{ keyword: "cat" }] }] })
+    );
+}
+
+/** In the open Add dialog: searches "cat", selects it and adds it. */
+export async function addCat(page) {
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox", { name: "Search pictograms" }).fill("cat");
+    await dialog.getByRole("button", { name: "Search", exact: true }).click();
+    await dialog.getByRole("button", { name: "Select cat", exact: true }).click();
+    await dialog.getByRole("button", { name: "Add 1 pictogram" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+}
+
+/** Height (viewport y) halfway between the middles of two cards. */
+export async function between(page, above, below) {
+    const a = await card(page, above).boundingBox();
+    const b = await card(page, below).boundingBox();
+    return (a.y + a.height / 2 + b.y + b.height / 2) / 2;
+}
+

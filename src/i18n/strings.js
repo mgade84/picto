@@ -57,9 +57,9 @@ const da = {
     "pictogram.deleted": "»{label}« er slettet",
     "pictogram.undo": "Fortryd",
     "sequence.hint":
-        "Træk for at flytte. Træk over i skraldespanden for at slette. Tryk på teksten for at rette den.",
+        "Træk for at flytte. Træk over i skraldespanden for at slette. Tryk på teksten for at rette den. Træk + for at indsætte imellem.",
     "sequence.hintDone":
-        "Tryk på et billede, når det er klaret. Træk for at flytte, over i skraldespanden for at slette. Tryk på teksten for at rette den.",
+        "Tryk på et billede, når det er klaret. Træk for at flytte, over i skraldespanden for at slette. Tryk på teksten for at rette den. Træk + for at indsætte imellem.",
     "progress.toggle": "Klaret: {label}",
     "progress.restart": "Start forfra",
     "dnd.instructions":
@@ -70,6 +70,8 @@ const da = {
     "dnd.end": "{label} er sluppet på position {pos} af {total}.",
     "dnd.endBin": "{label} er slettet.",
     "dnd.cancel": "Flytning annulleret. {label} er tilbage på sin plads.",
+    "dnd.newStart": "Træk derhen, hvor de nye piktogrammer skal ind.",
+    "dnd.newCancel": "Tilføjelse annulleret.",
 
     "add.button": "Tilføj piktogram",
     "add.title": "Tilføj et piktogram",
@@ -290,8 +292,9 @@ const en = {
     "pictogram.bin": "Drop here to delete",
     "pictogram.deleted": "“{label}” deleted",
     "pictogram.undo": "Undo",
-    "sequence.hint": "Drag to reorder. Drag onto the bin to delete. Tap the text to edit it.",
-    "sequence.hintDone": "Tap a picture when it's done. Drag to reorder, onto the bin to delete. Tap the text to edit it.",
+    "sequence.hint": "Drag to reorder. Drag onto the bin to delete. Tap the text to edit it. Drag + to add in between.",
+    "sequence.hintDone":
+        "Tap a picture when it's done. Drag to reorder, onto the bin to delete. Tap the text to edit it. Drag + to add in between.",
     "progress.toggle": "Done: {label}",
     "progress.restart": "Start over",
     "dnd.instructions":
@@ -302,6 +305,8 @@ const en = {
     "dnd.end": "{label} dropped at position {pos} of {total}.",
     "dnd.endBin": "{label} deleted.",
     "dnd.cancel": "Move cancelled. {label} is back in its place.",
+    "dnd.newStart": "Drag to where the new pictograms should go.",
+    "dnd.newCancel": "Adding cancelled.",
 
     "add.button": "Add pictogram",
     "add.title": "Add a pictogram",

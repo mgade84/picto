@@ -578,7 +578,7 @@ describe("marking done", () => {
         expect(screen.queryByRole("button", { name: /^Done:/ })).not.toBeInTheDocument();
         expect(screen.queryByTestId("done-mark")).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Start over" })).not.toBeInTheDocument();
-        expect(screen.getByText("Drag to reorder. Drag onto the bin to delete. Tap the text to edit it.")).toBeInTheDocument();
+        expect(screen.getByText(/^Drag to reorder\. Drag onto the bin/)).toBeInTheDocument();
         expect(JSON.parse(localStorage.getItem("progress"))).toEqual({ m: ["b"] });
         cleanup();
 

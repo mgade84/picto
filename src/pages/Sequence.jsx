@@ -21,7 +21,7 @@ export default function Sequence() {
     const { id } = useParams();
     const {
         collections,
-        addPictogram,
+        addPictograms,
         removePictogram,
         insertPictogram,
         reorderPictogram,
@@ -36,6 +36,9 @@ export default function Sequence() {
     const [deleted, setDeleted] = useState(null);
     const closeSnackbar = () => setDeleted(d => d && { ...d, open: false });
     const [sharing, setSharing] = useState(false);
+    // Where the Add dialog will put the chosen pictograms: "end", an index,
+    // or null while it's closed.
+    const [addAt, setAddAt] = useState(null);
 
     if (!sequence) {
         return (
@@ -69,7 +72,8 @@ export default function Sequence() {
     };
 
     return (
-        <Stack sx={{ alignItems: "center", pb: 4 }}>
+        // Bottom padding keeps the last card clear of the floating + button.
+        <Stack sx={{ alignItems: "center", pb: locked ? 4 : 12 }}>
             <BackHeader
                 title={sequence.name}
                 sx={{ width: "100%", maxWidth: 600, px: 1, pt: 1 }}
@@ -117,8 +121,13 @@ export default function Sequence() {
                         onToggleDone={toggleDone}
                         isDone={isDone}
                         currentId={currentId}
+                        onAdd={index => setAddAt(index ?? "end")}
                     />
-                    <PictoAdder onAdd={icon => addPictogram(id, icon)} />
+                    <PictoAdder
+                        open={addAt !== null}
+                        onClose={() => setAddAt(null)}
+                        onAdd={icons => addPictograms(id, icons, addAt === "end" ? null : addAt)}
+                    />
                 </>
             )}
             <Snackbar

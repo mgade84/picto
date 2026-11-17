@@ -89,6 +89,19 @@ test("tapping a picture marks it done: faded, half size, next one highlighted", 
     expect(await storedProgress(page)).toEqual({});
 });
 
+test("the floating + button stays in the corner and never covers the last card", async ({ page }) => {
+    await openSeededSequence(page);
+    const fab = await page.getByRole("button", { name: "Add pictogram" }).boundingBox();
+    const view = page.viewportSize();
+    expect(fab.x + fab.width).toBeGreaterThan(view.width - 40);
+    expect(fab.y + fab.height).toBeGreaterThan(view.height - 40);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(200);
+    const last = await page.getByRole("button", { name: "Edit label of school" }).boundingBox();
+    const fabNow = await page.getByRole("button", { name: "Add pictogram" }).boundingBox();
+    expect(last.y + last.height).toBeLessThanOrEqual(fabNow.y);
+});
+
 test("buttons are big enough to tap", async ({ page }) => {
     await openSeededSequence(page);
     for (const path of ["/", "/sequence/s1", "/sequence/s1/print"]) {

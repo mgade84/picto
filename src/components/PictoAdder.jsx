@@ -5,7 +5,6 @@ import {
     CircularProgress,
     Dialog,
     DialogTitle,
-    Fab,
     IconButton,
     InputBase,
     Paper,
@@ -136,7 +135,7 @@ function AdderContent({ onAdd, onClose, source, setSource }) {
         setSelected(list => (list.some(i => i.id === icon.id) ? list.filter(i => i.id !== icon.id) : [...list, icon]));
 
     const addAll = extra => {
-        for (const icon of [...selected, ...extra]) onAdd(icon);
+        onAdd([...selected, ...extra]);
         onClose();
     };
 
@@ -190,21 +189,18 @@ function AdderContent({ onAdd, onClose, source, setSource }) {
     );
 }
 
-export default function PictoAdder({ onAdd }) {
-    const t = useT();
-    const [open, setOpen] = useState(false);
+/**
+ * The "Add a pictogram" dialog. `onAdd` gets the chosen icons, in order, in
+ * one call. Opened by the + button (see SortablePictograms).
+ */
+export default function PictoAdder({ open, onClose, onAdd }) {
     const [source, setSource] = useState("pictograms");
     const theme = useTheme();
     const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
     return (
-        <>
-            <Fab color="primary" aria-label={t("add.button")} onClick={() => setOpen(true)} sx={{ mt: 2 }}>
-                <AddIcon />
-            </Fab>
-            <Dialog open={open} onClose={() => setOpen(false)} fullScreen={fullScreen} fullWidth maxWidth="sm">
-                <AdderContent onAdd={onAdd} onClose={() => setOpen(false)} source={source} setSource={setSource} />
-            </Dialog>
-        </>
+        <Dialog open={open} onClose={onClose} fullScreen={fullScreen} fullWidth maxWidth="sm">
+            <AdderContent onAdd={onAdd} onClose={onClose} source={source} setSource={setSource} />
+        </Dialog>
     );
 }
