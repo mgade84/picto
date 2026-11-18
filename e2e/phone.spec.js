@@ -198,6 +198,14 @@ test("search, add, relabel and lock by tapping", async ({ page }) => {
     await page.getByRole("button", { name: "Select cat", exact: true }).tap();
     const addBar = page.getByRole("button", { name: "Add 2 pictograms" });
     await expect(addBar).toBeInViewport();
+    // Both picks show in the bar, at tappable size, within the screen.
+    const picks = page.getByRole("list", { name: "Selected pictograms" }).getByRole("button");
+    await expect(picks).toHaveCount(2);
+    for (let i = 0; i < 2; i++) {
+        const b = await picks.nth(i).boundingBox();
+        expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize().width);
+    }
     for (const name of ["Add 2 pictograms", "Clear"]) {
         const b = await page.getByRole("button", { name }).boundingBox();
         expect(b.height, name).toBeGreaterThanOrEqual(44);

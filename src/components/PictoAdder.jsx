@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getAdderMemory, rememberAdder } from "../hooks/searchMemory";
 import {
     Box,
     Button,
+    ButtonBase,
     CircularProgress,
     Dialog,
     DialogTitle,
@@ -30,7 +31,7 @@ import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import LinkIcon from "@mui/icons-material/Link";
 import { useLanguage, useT } from "../i18n/languageContext";
 import { SEARCH_LOCALES } from "../i18n/strings";
-import IconSelector from "./IconSelector";
+import IconSelector, { TileImage } from "./IconSelector";
 
 // The search box. Its text belongs to the dialog, so it survives switching tabs.
 function SearchForm({ value, onChange, onSearch }) {
@@ -175,6 +176,73 @@ const SOURCES = [
 // Tabs that add one picture straight away instead of selecting results.
 const DIRECT = ["own", "url"];
 
+// Everything selected so far, in the order it will be added, whatever the
+// current search shows: the selection is kept through new searches and
+// between tabs. Tapping a thumbnail deselects it.
+function SelectionTray({ selected, onToggle }) {
+    const t = useT();
+    const row = useRef(null);
+    // Newly selected pictograms appear at the end: keep them in view.
+    useEffect(() => {
+        const el = row.current;
+        if (el) el.scrollLeft = el.scrollWidth;
+    }, [selected.length]);
+    return (
+        <Box
+            ref={row}
+            role="list"
+            aria-label={t("add.selection")}
+            data-testid="selection-tray"
+            sx={{ display: "flex", gap: 0.75, overflowX: "auto", pb: 1, mb: 0.5 }}
+        >
+            {selected.map((icon, i) => {
+                const label = icon.title ?? icon.text;
+                return (
+                    <Box role="listitem" key={icon.id} sx={{ flexShrink: 0 }}>
+                        <ButtonBase
+                            aria-label={t("add.deselect", { label })}
+                            title={label}
+                            onClick={() => onToggle(icon)}
+                            sx={{
+                                position: "relative",
+                                width: 48,
+                                height: 48,
+                                p: "3px",
+                                border: 2,
+                                borderColor: "primary.main",
+                                borderRadius: 1,
+                                bgcolor: "background.paper",
+                            }}
+                        >
+                            <TileImage img={icon.thumb ?? icon.img} />
+                            <Box
+                                aria-hidden
+                                sx={{
+                                    position: "absolute",
+                                    right: -2,
+                                    bottom: -2,
+                                    minWidth: 18,
+                                    height: 18,
+                                    px: 0.25,
+                                    borderRadius: 9,
+                                    bgcolor: "primary.main",
+                                    color: "primary.contrastText",
+                                    fontSize: "0.7rem",
+                                    fontWeight: 700,
+                                    lineHeight: "18px",
+                                    textAlign: "center",
+                                }}
+                            >
+                                {i + 1}
+                            </Box>
+                        </ButtonBase>
+                    </Box>
+                );
+            })}
+        </Box>
+    );
+}
+
 // The dialog's contents. The Dialog unmounts them when closed, so the
 // selection starts empty every time it opens; the tab and the search term
 // come back from the session's memory (and the results from its cache).
@@ -245,10 +313,6 @@ function AdderContent({ onAdd, onClose }) {
                 <Box
                     sx={{
                         flexShrink: 0,
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 1,
                         px: 1.5,
                         py: 1,
                         bgcolor: "background.paper",
@@ -257,10 +321,13 @@ function AdderContent({ onAdd, onClose }) {
                         zIndex: 1,
                     }}
                 >
-                    <Button onClick={() => setSelected([])}>{t("add.clearSelection")}</Button>
-                    <Button variant="contained" startIcon={<AddIcon />} onClick={() => addAll([])}>
-                        {t("add.addSelected", { n: selected.length })}
-                    </Button>
+                    <SelectionTray selected={selected} onToggle={toggle} />
+                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
+                        <Button onClick={() => setSelected([])}>{t("add.clearSelection")}</Button>
+                        <Button variant="contained" startIcon={<AddIcon />} onClick={() => addAll([])}>
+                            {t("add.addSelected", { n: selected.length })}
+                        </Button>
+                    </Box>
                 </Box>
             )}
         </>

@@ -85,6 +85,8 @@ const da = {
     "add.icon": "Vælg {text}",
     "add.addSelected": ({ n }) => (n === 1 ? "Tilføj 1 piktogram" : `Tilføj ${n} piktogrammer`),
     "add.clearSelection": "Fravælg alle",
+    "add.selection": "Valgte piktogrammer",
+    "add.deselect": "Fravælg {label}",
     "add.hint":
         "ARASAAC har endnu ingen danske søgeord, så der søges på norsk og derefter engelsk. Du kan rette teksten på piktogrammet bagefter.",
     "add.resultsIn": "Resultater på {language}",
@@ -340,6 +342,8 @@ const en = {
     "add.icon": "Select {text}",
     "add.addSelected": ({ n }) => (n === 1 ? "Add 1 pictogram" : `Add ${n} pictograms`),
     "add.clearSelection": "Clear",
+    "add.selection": "Selected pictograms",
+    "add.deselect": "Deselect {label}",
     "add.hint": "",
     "add.resultsIn": "Results in {language}",
     "add.tab.pictograms": "Pictograms",

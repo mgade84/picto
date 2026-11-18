@@ -4,7 +4,7 @@ import { useFavorites } from "../context/favoritesContext";
 import { useT } from "../i18n/languageContext";
 import useImageSrc from "../images/useImageSrc";
 
-function TileImage({ img }) {
+export function TileImage({ img }) {
     return (
         <Box
             component="img"

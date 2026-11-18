@@ -220,6 +220,35 @@ describe("sequence", () => {
         expect(new Set(stored()[0].pictograms.map(p => p.id)).size).toBe(3);
     });
 
+    it("shows everything selected in the bar, also after a new search, and deselects from there", async () => {
+        seed([{ ...EVENING, pictograms: [] }]);
+        const FISH = { _id: 2560, keywords: [{ keyword: "fish" }] };
+        mockFetch(url => ({ body: String(url).includes("/fish") ? [FISH] : [DOG, CAT] }));
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        const box = screen.getByRole("textbox", { name: "Search pictograms" });
+        await user.type(box, "pets{Enter}");
+        await user.click(await screen.findByRole("button", { name: "Select cat" }));
+        await user.click(screen.getByRole("button", { name: "Select dog" }));
+
+        await user.clear(box);
+        await user.type(box, "fish{Enter}");
+        await user.click(await screen.findByRole("button", { name: "Select fish" }));
+        // The earlier picks aren't in the results any more, but they're in the bar.
+        expect(screen.queryByRole("button", { name: "Select cat" })).not.toBeInTheDocument();
+        const tray = screen.getByRole("list", { name: "Selected pictograms" });
+        const names = () => within(tray).getAllByRole("button").map(b => b.getAttribute("aria-label"));
+        expect(names()).toEqual(["Deselect cat", "Deselect dog", "Deselect fish"]);
+        expect(within(tray).getAllByRole("listitem").map(li => li.textContent)).toEqual(["1", "2", "3"]);
+
+        await user.click(within(tray).getByRole("button", { name: "Deselect cat" }));
+        expect(names()).toEqual(["Deselect dog", "Deselect fish"]);
+        await user.click(screen.getByRole("button", { name: "Add 2 pictograms" }));
+        await dialogClosed();
+        expect(stored()[0].pictograms.map(p => p.text)).toEqual(["dog", "fish"]);
+    });
+
     it("clears the selection, and starts empty when the dialog is opened again", async () => {
         seed([{ ...EVENING, pictograms: [] }]);
         mockFetch(() => ({ body: [DOG, CAT] }));
