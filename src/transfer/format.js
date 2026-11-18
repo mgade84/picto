@@ -65,9 +65,11 @@ export function base64ToBytes(text) {
  * are read from IndexedDB and embedded; ones that have gone missing are
  * left out (their pictograms are then dropped on import).
  */
-export async function buildExport(collections, { kind, appVersion }) {
+export async function buildExport(collections, { kind, appVersion, favorites = [] }) {
+    // Favourites only go into backups, never into a shared sequence.
+    const favs = kind === "backup" ? favorites : [];
     const images = {};
-    for (const c of collections) {
+    for (const c of [...collections, { pictograms: favs }]) {
         for (const p of c.pictograms ?? []) {
             if (!isLocal(p.img) || images[localId(p.img)]) continue;
             const blob = await loadImage(p.img);
@@ -92,6 +94,14 @@ export async function buildExport(collections, { kind, appVersion }) {
                 ...(credit && { credit }),
             })),
         })),
+        ...(favs.length && {
+            favorites: favs.map(({ img, text, credit, thumb }) => ({
+                img,
+                text,
+                ...(credit && { credit }),
+                ...(thumb && { thumb }),
+            })),
+        }),
         images,
     };
 }
@@ -203,10 +213,28 @@ export function parseImport(textContent) {
         return { name: text(c?.name) || "Picto", pictograms };
     });
 
+    // Favourites (backups only): checked like pictograms, dropped quietly.
+    const kind = data.kind === "sequence" ? "sequence" : "backup";
+    const favorites = [];
+    if (kind === "backup" && Array.isArray(data.favorites)) {
+        for (const f of data.favorites.slice(0, LIMITS.pictogramsPerCollection)) {
+            const img = typeof f?.img === "string" ? f.img : "";
+            if (!(isLocal(img) ? images.has(img) : isWebImage(img))) continue;
+            const credit = cleanCredit(f.credit);
+            favorites.push({
+                img,
+                text: text(f.text),
+                ...(credit && { credit }),
+                ...(isWebImage(f.thumb) && { thumb: f.thumb }),
+            });
+        }
+    }
+
     return {
-        kind: data.kind === "sequence" ? "sequence" : "backup",
+        kind,
         exported: typeof data.exported === "string" ? data.exported : null,
         collections,
+        favorites,
         images,
         skipped,
     };
@@ -218,6 +246,7 @@ export function summarize(parsed) {
         sequences: parsed.collections.length,
         pictograms: parsed.collections.reduce((n, c) => n + c.pictograms.length, 0),
         images: parsed.images.size,
+        favorites: parsed.favorites?.length ?? 0,
         // Pictures shown from other websites, which can see when they're shown.
         otherWebsites: parsed.collections.reduce((n, c) => n + c.pictograms.filter(p => isOtherWebsite(p.img)).length, 0),
         skipped: parsed.skipped,

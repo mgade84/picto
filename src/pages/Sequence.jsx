@@ -13,6 +13,7 @@ import { useCollections } from "../context/collectionsContext";
 import { useEditLock } from "../context/editLockContext";
 import { usePreferences } from "../context/preferencesContext";
 import { useProgress } from "../context/progressContext";
+import { useFavorites } from "../context/favoritesContext";
 import { useT } from "../i18n/languageContext";
 import { Pages } from "../SiteMap";
 
@@ -30,6 +31,7 @@ export default function Sequence() {
     const { locked } = useEditLock();
     const progress = useProgress();
     const { markDone } = usePreferences();
+    const { isFavorite, toggleFavorite, recordUse } = useFavorites();
     const sequence = collections.find(c => c.id === id);
     // Last deleted pictogram and where it was, for the Undo snackbar. Kept
     // after closing so the message doesn't blank out while it animates away.
@@ -122,11 +124,16 @@ export default function Sequence() {
                         isDone={isDone}
                         currentId={currentId}
                         onAdd={index => setAddAt(index ?? "end")}
+                        isFavorite={isFavorite}
+                        onToggleFavorite={p => toggleFavorite(p)}
                     />
                     <PictoAdder
                         open={addAt !== null}
                         onClose={() => setAddAt(null)}
-                        onAdd={icons => addPictograms(id, icons, addAt === "end" ? null : addAt)}
+                        onAdd={icons => {
+                            addPictograms(id, icons, addAt === "end" ? null : addAt);
+                            recordUse(icons);
+                        }}
                     />
                 </>
             )}

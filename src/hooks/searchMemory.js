@@ -3,7 +3,8 @@
 // reopening the dialog or switching back to a tab shows them again without
 // searching ARASAAC or Commons a second time.
 
-const DEFAULT_ADDER = { source: "pictograms", text: "", query: "" };
+// source null: not chosen yet this session (the dialog picks a sensible tab).
+const DEFAULT_ADDER = { source: null, text: "", query: "" };
 const MAX_RESULTS = 40; // cached searches, oldest dropped first
 
 let adder = { ...DEFAULT_ADDER };

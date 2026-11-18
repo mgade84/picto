@@ -51,7 +51,7 @@ function collisionDetection(args) {
     return overBin.length > 0 ? overBin : closestCenter({ ...args, droppableContainers: cards });
 }
 
-function SortablePictogram({ data, onRelabel, onDelete, onToggleDone, done, current, nodeRef }) {
+function SortablePictogram({ data, onRelabel, onDelete, onToggleDone, done, current, favorite, onToggleFavorite, nodeRef }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
         useSortable({ id: data.id });
 
@@ -66,6 +66,8 @@ function SortablePictogram({ data, onRelabel, onDelete, onToggleDone, done, curr
             onToggleDone={onToggleDone}
             done={done}
             current={current}
+            favorite={favorite}
+            onToggleFavorite={onToggleFavorite}
             dragging={isDragging}
             style={{ transform: CSS.Transform.toString(transform), transition }}
             {...attributes}
@@ -152,7 +154,7 @@ function AddButton({ hidden, onClick, fabRef }) {
  * Also renders the floating + button: `onAdd(index)` asks for pictograms to
  * be added at `index`, or at the end when it's null.
  */
-export default function SortablePictograms({ pictograms, onReorder, onDelete, onRelabel, onToggleDone, isDone, currentId, onAdd }) {
+export default function SortablePictograms({ pictograms, onReorder, onDelete, onRelabel, onToggleDone, isDone, currentId, onAdd, isFavorite, onToggleFavorite }) {
     const t = useT();
     const [active, setActive] = useState(null); // { id, keyboard }
     const [overBin, setOverBin] = useState(false);
@@ -316,6 +318,8 @@ export default function SortablePictograms({ pictograms, onReorder, onDelete, on
                         onToggleDone={onToggleDone && (() => onToggleDone(p.id))}
                         done={isDone(p.id)}
                         current={p.id === currentId}
+                        favorite={isFavorite(p.img)}
+                        onToggleFavorite={() => onToggleFavorite(p)}
                         nodeRef={node =>
                             node ? cardNodes.current.set(p.id, node) : cardNodes.current.delete(p.id)
                         }

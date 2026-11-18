@@ -29,9 +29,10 @@ async function freshPage(browser, baseURL) {
     return page;
 }
 
-test("backup, delete everything, restore: sequences and own photos come back", async ({ page, browser }, testInfo) => {
+test("backup, delete everything, restore: sequences, favourites and own photos come back", async ({ page, browser }, testInfo) => {
     await openSeededSequence(page);
     await addOwnPhoto(page, browser, "kitchen");
+    await page.getByRole("button", { name: "Favorite: kitchen" }).click();
 
     await page.goto("/settings");
     const downloading = page.waitForEvent("download");
@@ -43,6 +44,7 @@ test("backup, delete everything, restore: sequences and own photos come back", a
     const backup = JSON.parse(await readFile(file, "utf8"));
     expect(backup).toMatchObject({ format: "picto", version: 1, kind: "backup" });
     expect(Object.keys(backup.images)).toHaveLength(1);
+    expect(backup.favorites).toEqual([{ img: expect.stringMatching(/^local:/), text: "kitchen" }]);
     // Settings are never part of a backup.
     expect(JSON.stringify(backup)).not.toMatch(/binSide|language|editLocked|printOrientation/);
 
@@ -73,7 +75,7 @@ test("backup, delete everything, restore: sequences and own photos come back", a
     // Restore.
     await page.getByTestId("import-input").setInputFiles(file);
     const dialog = page.getByRole("dialog", { name: "Restore backup" });
-    await expect(dialog.getByTestId("import-summary")).toHaveText("Sequences1Pictograms4Own images1");
+    await expect(dialog.getByTestId("import-summary")).toHaveText("Sequences1Pictograms4Own images1Favorites1");
     await dialog.getByRole("button", { name: "Add" }).click();
     await expect(page.getByText("1 sequence added.")).toBeVisible();
 
@@ -82,6 +84,11 @@ test("backup, delete everything, restore: sequences and own photos come back", a
     await page.reload();
     expect(await storedTexts(page)).toEqual(["wake up", "eat", "school", "kitchen"]);
     expect(await imageSize(page.getByRole("img", { name: "kitchen" }))).toEqual([600, 600]);
+    // The favourite came back too, own photo and all.
+    await expect(page.getByRole("button", { name: "Favorite: kitchen" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Add pictogram" }).click();
+    const favorites = page.getByTestId("favorites");
+    expect(await imageSize(favorites.locator("img").first())).toEqual([600, 600]);
 });
 
 test("a sequence shared as a file opens on another device, photo included", async ({ page, browser, baseURL }, testInfo) => {

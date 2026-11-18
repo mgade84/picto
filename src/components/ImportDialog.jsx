@@ -15,6 +15,7 @@ import { useCollections } from "../context/collectionsContext";
 import { useLanguage, useT } from "../i18n/languageContext";
 import { summarize } from "../transfer/format";
 import { applyImport } from "../transfer/transfer";
+import { useFavorites } from "../context/favoritesContext";
 
 /**
  * Preview of a validated import (counts, date, anything left out), then
@@ -25,6 +26,7 @@ export default function ImportDialog({ parsed, onClose, onDone }) {
     const t = useT();
     const { language } = useLanguage();
     const { collections, importCollections } = useCollections();
+    const { importFavorites } = useFavorites();
     const [confirming, setConfirming] = useState(false);
     const [state, setState] = useState({ working: false, error: null });
 
@@ -35,7 +37,7 @@ export default function ImportDialog({ parsed, onClose, onDone }) {
         setConfirming(false);
         setState({ working: true, error: null });
         try {
-            const ids = await applyImport(parsed, importCollections, { replace });
+            const ids = await applyImport(parsed, importCollections, { replace, importFavorites });
             onDone(ids);
         } catch {
             setState({ working: false, error: t("import.error.save") });
@@ -64,6 +66,7 @@ export default function ImportDialog({ parsed, onClose, onDone }) {
                             ["import.sequences", counts.sequences],
                             ["import.pictograms", counts.pictograms],
                             ["import.images", counts.images],
+                            ...(counts.favorites ? [["import.favorites", counts.favorites]] : []),
                         ].map(([key, n]) => (
                             <Box key={key} sx={{ display: "contents" }}>
                                 <Typography component="dt">{t(key)}</Typography>
@@ -101,7 +104,7 @@ export default function ImportDialog({ parsed, onClose, onDone }) {
                     )}
                     <Button
                         variant="contained"
-                        disabled={state.working || counts.sequences === 0}
+                        disabled={state.working || (counts.sequences === 0 && counts.favorites === 0)}
                         startIcon={state.working ? <CircularProgress size={18} color="inherit" /> : null}
                         onClick={() => run(false)}
                     >

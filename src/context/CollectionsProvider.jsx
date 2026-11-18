@@ -6,6 +6,7 @@ import { deleteUnusedImages } from "../images/imageStore";
 import { useT } from "../i18n/languageContext";
 import { uniqueName } from "../transfer/format";
 import { CollectionsContext, LEGACY_KEY, STORAGE_KEY } from "./collectionsContext";
+import { storedFavoriteRefs } from "./favoritesContext";
 
 // Runs only when STORAGE_KEY is empty: adopts a pre-collections schedule.
 function loadInitial(migratedName) {
@@ -110,7 +111,11 @@ export default function CollectionsProvider({ children }) {
     // Once per app start, delete own images no pictogram uses any more. Not
     // on every change, so a deleted pictogram can still be undone.
     useEffect(() => {
-        const used = (state.collections ?? []).flatMap(c => (c.pictograms ?? []).map(p => p.img));
+        // Own images that favourites or "Recently used" still show count as used.
+        const used = [
+            ...(state.collections ?? []).flatMap(c => (c.pictograms ?? []).map(p => p.img)),
+            ...storedFavoriteRefs(),
+        ];
         deleteUnusedImages(used).catch(() => {});
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

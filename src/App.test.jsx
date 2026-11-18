@@ -871,6 +871,105 @@ describe("printing", () => {
 });
 
 
+describe("favorites", () => {
+    const favs = () => JSON.parse(localStorage.getItem("favorites") ?? "{}");
+    const openAdder = async user => {
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+    };
+
+    it("stars a search result, shows it under Favorites and unstars it there", async () => {
+        seed([{ ...EVENING, pictograms: [] }]);
+        mockFetch(() => ({ body: [DOG, CAT] }));
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        await openAdder(user);
+        // No favourites yet: the dialog opens on pictogram search.
+        expect(screen.getByRole("tab", { name: "Pictograms" })).toHaveAttribute("aria-selected", "true");
+        await user.type(screen.getByRole("textbox", { name: "Search pictograms" }), "pets{Enter}");
+        const star = await screen.findByRole("button", { name: "Favorite: cat" });
+        expect(star).toHaveAttribute("aria-pressed", "false");
+        await user.click(star);
+        expect(star).toHaveAttribute("aria-pressed", "true");
+        // Starring doesn't select.
+        expect(screen.getByRole("button", { name: "Select cat" })).toHaveAttribute("aria-pressed", "false");
+        expect(favs().favorites).toEqual([expect.objectContaining({ img: expect.stringContaining("2517_500.png"), text: "cat" })]);
+
+        await user.click(screen.getByRole("tab", { name: "Favorites" }));
+        const grid = screen.getByTestId("favorites");
+        await user.click(within(grid).getByRole("button", { name: "Favorite: cat" }));
+        expect(screen.queryByTestId("favorites")).not.toBeInTheDocument();
+        expect(screen.getByText(/No favorites yet/)).toBeInTheDocument();
+        expect(favs().favorites).toEqual([]);
+    });
+
+    it("stars a card with its own label, and adds favourites from the tab, which then opens first", async () => {
+        const ara = id => `https://static.arasaac.org/pictograms/${id}/${id}_500.png`;
+        seed([
+            { ...MORNING, pictograms: MORNING.pictograms.map((p, i) => ({ ...p, img: ara(i + 1) })) },
+            { ...EVENING, pictograms: [] },
+        ]);
+        const user = userEvent.setup();
+        renderApp("/sequence/m");
+        await user.click(screen.getByRole("button", { name: "Favorite: eat" }));
+        await user.click(screen.getByRole("button", { name: "Favorite: school" }));
+        expect(favs().favorites.map(f => f.text)).toEqual(["school", "eat"]);
+        cleanup();
+
+        renderApp("/sequence/e");
+        await openAdder(user);
+        expect(screen.getByRole("tab", { name: "Favorites" })).toHaveAttribute("aria-selected", "true");
+        const grid = screen.getByTestId("favorites");
+        await user.click(within(grid).getByRole("button", { name: "Select eat" }));
+        await user.click(within(grid).getByRole("button", { name: "Select school" }));
+        await user.click(screen.getByRole("button", { name: "Add 2 pictograms" }));
+        await dialogClosed();
+        expect(stored()[1].pictograms.map(p => [p.text, p.img])).toEqual([
+            ["eat", ara(2)],
+            ["school", ara(3)],
+        ]);
+
+        // Both now count as recently used.
+        await openAdder(user);
+        const recent = screen.getByTestId("recent");
+        expect(within(recent).getAllByRole("button", { name: /^Select / }).map(b => b.getAttribute("aria-label"))).toEqual([
+            "Select eat",
+            "Select school",
+        ]);
+    });
+
+    it("shows no stars on cards while locked, or on done cards", async () => {
+        seed([MORNING]);
+        localStorage.setItem("progress", JSON.stringify({ m: ["a"] }));
+        renderApp("/sequence/m");
+        expect(screen.queryByRole("button", { name: "Favorite: wake up" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Favorite: eat" })).toBeInTheDocument();
+        cleanup();
+        localStorage.setItem("editLocked", "true");
+        renderApp("/sequence/m");
+        expect(screen.queryByRole("button", { name: /^Favorite:/ })).not.toBeInTheDocument();
+    });
+
+    it("keeps a starred own image when no sequence uses it any more", async () => {
+        const own = await saveImage(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], { type: "image/jpeg" }));
+        const unused = await saveImage(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe1])], { type: "image/jpeg" }));
+        seed([EVENING]);
+        localStorage.setItem("favorites", JSON.stringify({ favorites: [{ img: own, text: "kitchen" }], recent: [] }));
+        renderApp("/");
+        await waitFor(async () => expect(await loadImage(unused)).toBeUndefined());
+        expect(await loadImage(own)).toBeDefined();
+    });
+
+    it("ignores unusable stored favourites", () => {
+        seed([EVENING]);
+        localStorage.setItem(
+            "favorites",
+            JSON.stringify({ favorites: [{ img: "javascript:alert(1)", text: "x" }, { img: "https://p.example/a.png", text: "ok" }, "junk"], recent: 5 })
+        );
+        renderApp("/sequence/e");
+        expect(screen.getByRole("button", { name: "Add pictogram" })).toBeInTheDocument();
+    });
+});
+
 describe("pictures from a web address", () => {
     const ara = id => `https://static.arasaac.org/pictograms/${id}/${id}_500.png`;
     const openLinkTab = async user => {
@@ -916,13 +1015,13 @@ describe("pictures from a web address", () => {
         expect(screen.queryByRole("button", { name: "Add", exact: true })).not.toBeInTheDocument();
     });
 
-    it("shows icons on all four tabs", async () => {
+    it("shows icons on all five tabs", async () => {
         seed([EVENING]);
         const user = userEvent.setup();
         renderApp("/sequence/e");
         await user.click(screen.getByRole("button", { name: "Add pictogram" }));
         const tabs = screen.getAllByRole("tab");
-        expect(tabs.map(t => t.textContent)).toEqual(["Pictograms", "Photos", "Own image", "Link"]);
+        expect(tabs.map(t => t.textContent)).toEqual(["Favorites", "Pictograms", "Photos", "Own image", "Link"]);
         for (const tab of tabs) expect(tab.querySelector("svg")).not.toBeNull();
     });
 
@@ -1008,7 +1107,7 @@ describe("own images", () => {
         const user = userEvent.setup();
         renderApp("/sequence/e", { language: null });
         await user.click(screen.getByRole("button", { name: "Tilføj piktogram" }));
-        expect(screen.getByRole("tab", { name: "Piktogrammer" })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByRole("tab", { name: "Piktogram" })).toHaveAttribute("aria-selected", "true");
         await user.click(screen.getByRole("tab", { name: "Eget billede" }));
         expect(screen.getByRole("button", { name: "Tag foto eller vælg billede" })).toBeInTheDocument();
         expect(screen.getByText("Billedet gemmes kun på denne enhed.")).toBeInTheDocument();

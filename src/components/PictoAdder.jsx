@@ -23,6 +23,8 @@ import useCommonsSearch from "../images/useCommonsSearch";
 import OwnImageForm from "./OwnImageForm";
 import UrlImageForm from "./UrlImageForm";
 import EmojiPeopleIcon from "@mui/icons-material/EmojiPeople";
+import StarIcon from "@mui/icons-material/Star";
+import { useFavorites } from "../context/favoritesContext";
 import PhotoLibraryIcon from "@mui/icons-material/PhotoLibrary";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import LinkIcon from "@mui/icons-material/Link";
@@ -127,8 +129,40 @@ function PhotoSearch({ search, selected, onToggle }) {
     );
 }
 
+// Favourites (starred) and the pictograms added most recently, as
+// selectable tiles like search results. Their ids are their pictures, so a
+// picture in both lists is one selection.
+const asIcon = item => ({ ...item, id: `img:${item.img}`, title: item.text });
+
+function FavoritesTab({ selected, onToggle }) {
+    const t = useT();
+    const { favorites, recent } = useFavorites();
+    const heading = { variant: "subtitle2", component: "h3", sx: { mx: 0.5, mt: 1, mb: 0.5, fontWeight: 600 } };
+    return (
+        <Box sx={{ px: 1, pb: 1 }}>
+            <Typography {...heading}>{t("fav.title")}</Typography>
+            {favorites.length ? (
+                <IconSelector icons={favorites.map(asIcon)} selected={selected} onToggle={onToggle} testId="favorites" />
+            ) : (
+                <Typography variant="body2" color="text.secondary" sx={{ mx: 0.5 }}>
+                    {t("fav.empty")}
+                </Typography>
+            )}
+            {recent.length > 0 && (
+                <>
+                    <Typography {...heading} sx={{ ...heading.sx, mt: 2 }}>
+                        {t("fav.recent")}
+                    </Typography>
+                    <IconSelector icons={recent.map(asIcon)} selected={selected} onToggle={onToggle} testId="recent" />
+                </>
+            )}
+        </Box>
+    );
+}
+
 // The dialog's tabs and their icons.
 const SOURCES = [
+    ["favorites", StarIcon],
     ["pictograms", EmojiPeopleIcon],
     ["photos", PhotoLibraryIcon],
     ["own", PhotoCameraIcon],
@@ -148,7 +182,10 @@ function AdderContent({ onAdd, onClose }) {
     // One search term for the Pictograms and Photos tabs: what's typed, and
     // what was last searched for. Both survive switching tabs, and switching
     // searches the new tab for what's in the box.
-    const [source, setSource] = useState(() => getAdderMemory().source);
+    const { favorites } = useFavorites();
+    // The tab used last this session; the first time, Favourites if there
+    // are any, otherwise pictogram search.
+    const [source, setSource] = useState(() => getAdderMemory().source ?? (favorites.length ? "favorites" : "pictograms"));
     const [text, setText] = useState(() => getAdderMemory().text);
     const [query, setQuery] = useState(() => getAdderMemory().query);
     useEffect(() => rememberAdder({ source, text, query }), [source, text, query]);
@@ -191,6 +228,7 @@ function AdderContent({ onAdd, onClose }) {
                     />
                 ))}
             </Tabs>
+            {source === "favorites" && <FavoritesTab selected={selected} onToggle={toggle} />}
             {source === "pictograms" && <PictogramSearch search={search} selected={selected} onToggle={toggle} />}
             {source === "photos" && <PhotoSearch search={search} selected={selected} onToggle={toggle} />}
             {/* Own images and links are added straight away, after anything already selected. */}

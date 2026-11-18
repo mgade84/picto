@@ -21,6 +21,7 @@ import { exportBackup } from "../transfer/transfer";
 import SaveAltIcon from "@mui/icons-material/SaveAlt";
 import { useCollections } from "../context/collectionsContext";
 import { useReset } from "../context/resetContext";
+import { useFavorites } from "../context/favoritesContext";
 import { BIN_SIDES, usePreferences } from "../context/preferencesContext";
 import { useLanguage, useT } from "../i18n/languageContext";
 import { LANGUAGES, translate } from "../i18n/strings";
@@ -109,12 +110,13 @@ function MarkDoneSwitch() {
 function BackupSection() {
     const t = useT();
     const { collections } = useCollections();
+    const { favorites } = useFavorites();
     const [saving, setSaving] = useState(false);
 
     const save = async () => {
         setSaving(true);
         try {
-            await exportBackup(collections);
+            await exportBackup(collections, favorites);
         } finally {
             setSaving(false);
         }

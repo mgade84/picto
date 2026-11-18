@@ -3,6 +3,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Box, ButtonBase, CardMedia, InputBase, Paper, Typography } from "@mui/material";
 import { useT } from "../i18n/languageContext";
 import useImageSrc from "../images/useImageSrc";
+import { FavoriteStar } from "./IconSelector";
 
 // Keeps pointer and key events inside the label from reaching the card,
 // whose drag-and-drop listeners would otherwise start a drag (e.g. on Space).
@@ -84,7 +85,7 @@ const DONE = { width: 100, picture: 90, font: "0.8rem" };
  * and locked sequences). With `onToggleDone`, tapping the picture marks the
  * card done or not; `current` highlights the next card to do.
  */
-export default function Pictogram({ data, onRelabel, onToggleDone, done, current, dragging, overlay, sx, ...cardProps }) {
+export default function Pictogram({ data, onRelabel, onToggleDone, done, current, favorite, onToggleFavorite, dragging, overlay, sx, ...cardProps }) {
     const t = useT();
     const { img, text } = data;
     const src = useImageSrc(img);
@@ -95,6 +96,7 @@ export default function Pictogram({ data, onRelabel, onToggleDone, done, current
             elevation={overlay ? 12 : 5}
             {...cardProps}
             sx={{
+                position: "relative",
                 width: size.width,
                 m: "8px",
                 // Little padding, so the picture gets the room.
@@ -162,6 +164,18 @@ export default function Pictogram({ data, onRelabel, onToggleDone, done, current
                     />
                 )}
             </Box>
+            {onToggleFavorite && !done && (
+                // Its own button over the picture's corner; pressing it never
+                // starts a drag or marks the card done.
+                <FavoriteStar
+                    label={text}
+                    on={Boolean(favorite)}
+                    onClick={onToggleFavorite}
+                    {...isolate}
+                    onKeyDown={e => e.stopPropagation()}
+                    sx={{ position: "absolute", top: 0, right: 0, zIndex: 1 }}
+                />
+            )}
             {/* The label's tap target stays 44 px tall but overlaps the picture's
                 edge and the card's bottom border, so the text sits close to both. */}
             <Box sx={{ position: "relative", textAlign: "center", mt: "-10px", mb: "-6px" }}>

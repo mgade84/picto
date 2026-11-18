@@ -102,13 +102,13 @@ test("the floating + button stays in the corner and never covers the last card",
     expect(last.y + last.height).toBeLessThanOrEqual(fabNow.y);
 });
 
-test("the Add dialog's four tabs fit the phone, with icons", async ({ page }, testInfo) => {
+test("the Add dialog's five tabs fit the phone, with icons", async ({ page }, testInfo) => {
     await openSeededSequence(page);
     await page.getByRole("button", { name: "Add pictogram" }).tap();
     const tabs = page.getByRole("tab");
-    await expect(tabs).toHaveCount(4);
+    await expect(tabs).toHaveCount(5);
     const width = page.viewportSize().width;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
         const box = await tabs.nth(i).boundingBox();
         expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
         expect(box.height).toBeGreaterThanOrEqual(44);
@@ -117,6 +117,17 @@ test("the Add dialog's four tabs fit the phone, with icons", async ({ page }, te
     await expectNoHorizontalScroll(page, "add dialog");
     await page.getByRole("tab", { name: "Link" }).tap();
     await shot(page, "add-link", testInfo);
+    // Danish labels are the longest.
+    await page.evaluate(() => localStorage.setItem("language", JSON.stringify("da")));
+    await page.reload();
+    await page.getByRole("button", { name: "Tilføj piktogram" }).tap();
+    for (let i = 0; i < 5; i++) {
+        const box = await tabs.nth(i).boundingBox();
+        expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+        const fits = await tabs.nth(i).evaluate(el => el.scrollWidth <= el.clientWidth + 1);
+        expect(fits, `tab ${i} label fits`).toBe(true);
+    }
+    await shot(page, "add-tabs-da", testInfo);
 });
 
 test("buttons are big enough to tap", async ({ page }) => {
@@ -146,7 +157,7 @@ test("search, add, relabel and lock by tapping", async ({ page }) => {
     await page.getByRole("textbox", { name: "Search pictograms" }).fill("cat");
     await page.getByRole("button", { name: "Search", exact: true }).tap();
     // Results are big square tiles, at least three to a row, within the screen.
-    const tiles = page.getByTestId("search-results").getByRole("button");
+    const tiles = page.getByTestId("search-results").getByRole("button", { name: /^Select / });
     await expect(tiles).toHaveCount(12);
     const boxes = await Promise.all([0, 1, 2].map(i => tiles.nth(i).boundingBox()));
     expect(new Set(boxes.map(b => Math.round(b.y))).size, "three tiles in the first row").toBe(1);

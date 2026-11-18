@@ -15,9 +15,9 @@ function today() {
     return new Date().toISOString().slice(0, 10);
 }
 
-/** All sequences and their own images (not settings) as one file. */
-export async function exportBackup(collections) {
-    const data = await buildExport(collections, { kind: "backup", appVersion: AppVersion });
+/** All sequences, favourites and their own images (not settings) as one file. */
+export async function exportBackup(collections, favorites = []) {
+    const data = await buildExport(collections, { kind: "backup", appVersion: AppVersion, favorites });
     return shareOrDownload(jsonBlob(data), `picto-backup-${today()}.json`, "Picto backup");
 }
 
@@ -40,14 +40,21 @@ export async function readImportFile(file) {
 
 /**
  * Saves a parsed import's own images under new ids, then adds (or, with
- * `replace`, swaps in) its sequences. Returns the new sequences' ids.
+ * `replace`, swaps in) its sequences and favourites. Returns the new
+ * sequences' ids.
  */
-export async function applyImport(parsed, importCollections, { replace = false } = {}) {
+export async function applyImport(parsed, importCollections, { replace = false, importFavorites } = {}) {
     const refs = new Map();
     for (const [oldRef, blob] of parsed.images) refs.set(oldRef, await saveImage(blob));
     const collections = parsed.collections.map(c => ({
         name: c.name,
         pictograms: c.pictograms.map(p => ({ ...p, img: refs.get(p.img) ?? p.img })),
     }));
+    if (importFavorites && (parsed.favorites?.length || replace)) {
+        importFavorites(
+            (parsed.favorites ?? []).map(f => ({ ...f, img: refs.get(f.img) ?? f.img })),
+            { replace }
+        );
+    }
     return importCollections(collections, { replace });
 }

@@ -88,10 +88,17 @@ const da = {
     "add.hint":
         "ARASAAC har endnu ingen danske søgeord, så der søges på norsk og derefter engelsk. Du kan rette teksten på piktogrammet bagefter.",
     "add.resultsIn": "Resultater på {language}",
-    "add.tab.pictograms": "Piktogrammer",
+    "add.tab.pictograms": "Piktogram", // "Piktogrammer" is too wide for five tabs on a phone
     "add.tab.photos": "Fotos",
     "add.tab.own": "Eget billede",
     "add.tab.url": "Link",
+    "add.tab.favorites": "Favoritter",
+    "fav.title": "Favoritter",
+    "fav.empty":
+        "Ingen favoritter endnu. Tryk på stjernen på et søgeresultat eller på et kort i en sekvens for at gemme det her.",
+    "fav.recent": "Senest brugt",
+    "fav.toggle": "Favorit: {label}",
+    "import.favorites": "Favoritter",
     "url.label": "Billedets adresse",
     "url.hint":
         "Indsæt webadressen på et billede. Det vises fra den hjemmeside hver gang, så det skal blive liggende, og hjemmesiden kan se, når det vises. Det kommer måske ikke med i PDF'er.",
@@ -155,7 +162,7 @@ const da = {
         "Ændringerne kunne ikke gemmes. Browserens lagerplads er fuld eller blokeret, så de forsvinder, når Picto lukkes.",
     "backup.title": "Backup",
     "backup.hint":
-        "Gem en backup-fil med alle sekvenser og dine egne billeder (ikke indstillinger), fx i Filer eller iCloud Drive. Med den kan du gendanne alt på en ny enhed.",
+        "Gem en backup-fil med alle sekvenser, favoritter og dine egne billeder (ikke indstillinger), fx i Filer eller iCloud Drive. Med den kan du gendanne alt på en ny enhed.",
     "backup.save": "Gem backup",
     "backup.saving": "Gemmer…",
     "backup.restore": "Gendan fra backup…",
@@ -339,6 +346,12 @@ const en = {
     "add.tab.photos": "Photos",
     "add.tab.own": "Own image",
     "add.tab.url": "Link",
+    "add.tab.favorites": "Favorites",
+    "fav.title": "Favorites",
+    "fav.empty": "No favorites yet. Tap the star on a search result or on a card in a sequence to keep it here.",
+    "fav.recent": "Recently used",
+    "fav.toggle": "Favorite: {label}",
+    "import.favorites": "Favorites",
     "url.label": "Picture address",
     "url.hint":
         "Paste the web address of a picture. It's shown from that website every time, so it must stay online, and the website can see when it's shown. It may be missing in PDFs.",
@@ -402,7 +415,7 @@ const en = {
         "Your changes couldn't be saved. The browser's storage is full or blocked, so they'll be lost when Picto is closed.",
     "backup.title": "Backup",
     "backup.hint":
-        "Save a backup file with all sequences and your own images (not settings), for example in Files or iCloud Drive. With it you can restore everything on a new device.",
+        "Save a backup file with all sequences, favorites and your own images (not settings), for example in Files or iCloud Drive. With it you can restore everything on a new device.",
     "backup.save": "Save backup",
     "backup.saving": "Saving…",
     "backup.restore": "Restore from backup…",

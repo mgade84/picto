@@ -8,6 +8,7 @@ import DrawerProvider from "./context/DrawerProvider";
 import EditLockProvider from "./context/EditLockProvider";
 import PreferencesProvider from "./context/PreferencesProvider";
 import ProgressProvider from "./context/ProgressProvider";
+import FavoritesProvider from "./context/FavoritesProvider";
 import { ResetContext } from "./context/resetContext";
 import { deleteAllImages } from "./images/imageStore";
 import { forgetSearches } from "./hooks/searchMemory";
@@ -55,6 +56,7 @@ function AppProviders() {
         <LanguageProvider>
             <PreferencesProvider>
                 <CollectionsProvider>
+                    <FavoritesProvider>
                     <ProgressProvider>
                     <EditLockProvider>
                         <DrawerProvider>
@@ -73,6 +75,7 @@ function AppProviders() {
                         </Routes>
                     </EditLockProvider>
                     </ProgressProvider>
+                    </FavoritesProvider>
                 </CollectionsProvider>
             </PreferencesProvider>
         </LanguageProvider>

@@ -56,7 +56,7 @@ describe("file format", () => {
         expect(Object.keys(file.images)).toHaveLength(1);
 
         const parsed = parseImport(JSON.stringify(file));
-        expect(summarize(parsed)).toEqual({ sequences: 1, pictograms: 3, images: 1, otherWebsites: 0, skipped: 0 });
+        expect(summarize(parsed)).toEqual({ sequences: 1, pictograms: 3, images: 1, favorites: 0, otherWebsites: 0, skipped: 0 });
         expect(parsed.collections[0].pictograms.map(p => p.text)).toEqual(["børste tænder", "hund", "køkken"]);
         expect(parsed.collections[0].pictograms[1].credit.author).toBe("Ann");
         const blob = parsed.images.get(own);
@@ -133,6 +133,42 @@ describe("file format", () => {
         const taken = new Set(["Morgen", "Morgen (2)"]);
         expect(uniqueName("Morgen", taken)).toBe("Morgen (3)");
         expect(uniqueName("Aften", taken)).toBe("Aften");
+    });
+});
+
+describe("favorites in files", () => {
+    it("go into backups with their own images, never into shared sequences", async () => {
+        const own = await saveImage(new Blob([JPEG], { type: "image/jpeg" }));
+        const favorites = [
+            { img: own, text: "kitchen" },
+            { img: ara(7), text: "dog", thumb: "https://static.arasaac.org/pictograms/7/7_300.png" },
+        ];
+        const backup = await buildExport([{ name: "Empty", pictograms: [] }], { kind: "backup", favorites });
+        expect(backup.favorites).toHaveLength(2);
+        expect(Object.keys(backup.images)).toHaveLength(1);
+        const parsed = parseImport(JSON.stringify(backup));
+        expect(parsed.favorites).toEqual([
+            { img: own, text: "kitchen" },
+            { img: ara(7), text: "dog", thumb: "https://static.arasaac.org/pictograms/7/7_300.png" },
+        ]);
+        expect(summarize(parsed).favorites).toBe(2);
+
+        const shared = await buildExport([{ name: "S", pictograms: [] }], { kind: "sequence", favorites });
+        expect(shared).not.toHaveProperty("favorites");
+        expect(shared.images).toEqual({});
+    });
+
+    it("are checked like pictograms when imported", () => {
+        const parsed = parseImport(
+            JSON.stringify({
+                format: "picto",
+                version: 1,
+                kind: "backup",
+                collections: [],
+                favorites: [{ img: "javascript:alert(1)", text: "x" }, { img: "local:missing", text: "y" }, { img: ara(1), text: "ok", thumb: "http://x/t.png" }],
+            })
+        );
+        expect(parsed.favorites).toEqual([{ img: ara(1), text: "ok" }]);
     });
 });
 
