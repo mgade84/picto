@@ -42,24 +42,28 @@ function SearchForm({ value, onChange, onSearch }) {
     };
 
     return (
-        <Paper
-            component="form"
-            role="search"
-            onSubmit={handleSubmit}
-            sx={{ m: "4px 8px", p: "2px 4px", display: "flex", alignItems: "center" }}
-        >
-            <InputBase
-                autoFocus
-                value={value}
-                onChange={e => onChange(e.target.value)}
-                sx={{ ml: 1, flex: 1 }}
-                placeholder={t("add.placeholder")}
-                inputProps={{ "aria-label": t("add.searchLabel") }}
-            />
-            <IconButton type="submit" sx={{ p: "10px" }} aria-label={t("add.search")}>
-                <SearchIcon />
-            </IconButton>
-        </Paper>
+        // Stays at the top while the results scroll under it, on a solid band
+        // so nothing shows around it.
+        <Box sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "background.paper", px: 1, py: 0.75 }}>
+            <Paper
+                component="form"
+                role="search"
+                onSubmit={handleSubmit}
+                sx={{ p: "2px 4px", display: "flex", alignItems: "center" }}
+            >
+                <InputBase
+                    autoFocus
+                    value={value}
+                    onChange={e => onChange(e.target.value)}
+                    sx={{ ml: 1, flex: 1 }}
+                    placeholder={t("add.placeholder")}
+                    inputProps={{ "aria-label": t("add.searchLabel") }}
+                />
+                <IconButton type="submit" sx={{ p: "10px" }} aria-label={t("add.search")}>
+                    <SearchIcon />
+                </IconButton>
+            </Paper>
+        </Box>
     );
 }
 
@@ -205,7 +209,7 @@ function AdderContent({ onAdd, onClose }) {
 
     return (
         <>
-            <DialogTitle sx={{ pr: 6 }}>
+            <DialogTitle sx={{ pr: 6, flexShrink: 0 }}>
                 {t("add.title")}
                 <IconButton aria-label={t("add.close")} onClick={onClose} sx={{ position: "absolute", right: 8, top: 8 }}>
                     <CloseIcon />
@@ -215,7 +219,8 @@ function AdderContent({ onAdd, onClose }) {
                 value={source}
                 onChange={(e, v) => switchTab(v)}
                 variant="fullWidth"
-                sx={{ borderBottom: 1, borderColor: "divider", mb: 1 }}
+                // Never squeezed by long content: only the area below scrolls.
+                sx={{ borderBottom: 1, borderColor: "divider", flexShrink: 0 }}
             >
                 {SOURCES.map(([s, Icon]) => (
                     <Tab
@@ -228,18 +233,18 @@ function AdderContent({ onAdd, onClose }) {
                     />
                 ))}
             </Tabs>
-            {source === "favorites" && <FavoritesTab selected={selected} onToggle={toggle} />}
-            {source === "pictograms" && <PictogramSearch search={search} selected={selected} onToggle={toggle} />}
-            {source === "photos" && <PhotoSearch search={search} selected={selected} onToggle={toggle} />}
-            {/* Own images and links are added straight away, after anything already selected. */}
-            {source === "own" && <OwnImageForm onAdd={icon => addAll([icon])} />}
-            {source === "url" && <UrlImageForm onAdd={icon => addAll([icon])} />}
+            <Box data-testid="adder-scroll" sx={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>
+                {source === "favorites" && <FavoritesTab selected={selected} onToggle={toggle} />}
+                {source === "pictograms" && <PictogramSearch search={search} selected={selected} onToggle={toggle} />}
+                {source === "photos" && <PhotoSearch search={search} selected={selected} onToggle={toggle} />}
+                {/* Own images and links are added straight away, after anything already selected. */}
+                {source === "own" && <OwnImageForm onAdd={icon => addAll([icon])} />}
+                {source === "url" && <UrlImageForm onAdd={icon => addAll([icon])} />}
+            </Box>
             {selected.length > 0 && !DIRECT.includes(source) && (
                 <Box
                     sx={{
-                        position: "sticky",
-                        bottom: 0,
-                        mt: "auto",
+                        flexShrink: 0,
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",

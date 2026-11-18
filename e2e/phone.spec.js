@@ -130,6 +130,32 @@ test("the Add dialog's five tabs fit the phone, with icons", async ({ page }, te
     await shot(page, "add-tabs-da", testInfo);
 });
 
+test("many search results never squeeze the tabs: only the results scroll", async ({ page }, testInfo) => {
+    await page.route("https://api.arasaac.org/**", route =>
+        route.fulfill({ json: Array.from({ length: 60 }, (_, i) => ({ _id: 3000 + i, keywords: [{ keyword: `ball ${i}` }] })) })
+    );
+    await openSeededSequence(page);
+    await page.getByRole("button", { name: "Add pictogram" }).tap();
+    await page.getByRole("tab", { name: "Pictograms" }).tap();
+    await page.getByRole("textbox", { name: "Search pictograms" }).fill("ball");
+    await page.getByRole("button", { name: "Search", exact: true }).tap();
+    await expect(page.getByRole("button", { name: /^Select / })).toHaveCount(60);
+
+    const check = async when => {
+        const tab = await page.getByRole("tab", { name: "Pictograms" }).boundingBox();
+        const label = await page.getByRole("tab", { name: "Pictograms" }).getByText("Pictograms").boundingBox();
+        const search = await page.getByRole("search").boundingBox();
+        expect(tab.height, `${when}: tab keeps its height`).toBeGreaterThanOrEqual(60);
+        expect(label.y + label.height, `${when}: tab label above the search box`).toBeLessThanOrEqual(search.y);
+        expect(search.y, `${when}: search box on screen`).toBeGreaterThanOrEqual(0);
+    };
+    await check("after searching");
+    // Scrolling the results keeps the tabs and the search box in place.
+    await page.getByRole("button", { name: "Select ball 59" }).scrollIntoViewIfNeeded();
+    await check("after scrolling");
+    await shot(page, "many-results", testInfo);
+});
+
 test("buttons are big enough to tap", async ({ page }) => {
     await openSeededSequence(page);
     for (const path of ["/", "/sequence/s1", "/sequence/s1/print"]) {
