@@ -29,9 +29,9 @@ import { useLanguage, useT } from "../i18n/languageContext";
 import { SEARCH_LOCALES } from "../i18n/strings";
 import IconSelector from "./IconSelector";
 
-function SearchForm({ onSearch }) {
+// The search box. Its text belongs to the dialog, so it survives switching tabs.
+function SearchForm({ value, onChange, onSearch }) {
     const t = useT();
-    const [value, setValue] = useState("");
 
     const handleSubmit = e => {
         e.preventDefault();
@@ -48,7 +48,7 @@ function SearchForm({ onSearch }) {
             <InputBase
                 autoFocus
                 value={value}
-                onChange={e => setValue(e.target.value)}
+                onChange={e => onChange(e.target.value)}
                 sx={{ ml: 1, flex: 1 }}
                 placeholder={t("add.placeholder")}
                 inputProps={{ "aria-label": t("add.searchLabel") }}
@@ -80,17 +80,17 @@ function Results({ loading, error, icons, query, selected, onToggle, caption }) 
 
 // These live inside the Dialog, which unmounts its children when closed, so
 // queries reset every time the dialog is reopened.
-function PictogramSearch({ selected, onToggle }) {
+function PictogramSearch({ search, selected, onToggle }) {
     const t = useT();
     const { language } = useLanguage();
     const locales = SEARCH_LOCALES[language];
-    const [query, setQuery] = useState("");
+    const { query } = search;
     const { loading, icons, locale, error } = useArasaacSearch(query, locales);
     const hint = t("add.hint");
 
     return (
         <>
-            <SearchForm onSearch={setQuery} />
+            <SearchForm {...search.form} />
             {hint && !icons && (
                 <Typography variant="body2" color="text.secondary" sx={{ mx: 1.5, mt: 1 }}>
                     {hint}
@@ -106,14 +106,14 @@ function PictogramSearch({ selected, onToggle }) {
     );
 }
 
-function PhotoSearch({ selected, onToggle }) {
+function PhotoSearch({ search, selected, onToggle }) {
     const t = useT();
-    const [query, setQuery] = useState("");
+    const { query } = search;
     const { loading, icons, error } = useCommonsSearch(query);
 
     return (
         <>
-            <SearchForm onSearch={setQuery} />
+            <SearchForm {...search.form} />
             {!icons && (
                 <Typography variant="body2" color="text.secondary" sx={{ mx: 1.5, mt: 1 }}>
                     {t("add.photosHint")}
@@ -143,6 +143,16 @@ function AdderContent({ onAdd, onClose, source, setSource }) {
     // Chosen search results, in the order they'll be added. Kept across new
     // searches and between the Pictograms and Photos tabs.
     const [selected, setSelected] = useState([]);
+    // One search term for the Pictograms and Photos tabs: what's typed, and
+    // what was last searched for. Both survive switching tabs, and switching
+    // searches the new tab for what's in the box.
+    const [text, setText] = useState("");
+    const [query, setQuery] = useState("");
+    const search = { query, form: { value: text, onChange: setText, onSearch: setQuery } };
+    const switchTab = tab => {
+        setSource(tab);
+        setQuery(text);
+    };
 
     const toggle = icon =>
         setSelected(list => (list.some(i => i.id === icon.id) ? list.filter(i => i.id !== icon.id) : [...list, icon]));
@@ -162,7 +172,7 @@ function AdderContent({ onAdd, onClose, source, setSource }) {
             </DialogTitle>
             <Tabs
                 value={source}
-                onChange={(e, v) => setSource(v)}
+                onChange={(e, v) => switchTab(v)}
                 variant="fullWidth"
                 sx={{ borderBottom: 1, borderColor: "divider", mb: 1 }}
             >
@@ -177,8 +187,8 @@ function AdderContent({ onAdd, onClose, source, setSource }) {
                     />
                 ))}
             </Tabs>
-            {source === "pictograms" && <PictogramSearch selected={selected} onToggle={toggle} />}
-            {source === "photos" && <PhotoSearch selected={selected} onToggle={toggle} />}
+            {source === "pictograms" && <PictogramSearch search={search} selected={selected} onToggle={toggle} />}
+            {source === "photos" && <PhotoSearch search={search} selected={selected} onToggle={toggle} />}
             {/* Own images and links are added straight away, after anything already selected. */}
             {source === "own" && <OwnImageForm onAdd={icon => addAll([icon])} />}
             {source === "url" && <UrlImageForm onAdd={icon => addAll([icon])} />}

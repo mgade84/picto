@@ -66,9 +66,11 @@ test("a search sends only the search word", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Select Red ball" })).toBeVisible();
 
     const searches = requests.filter(r => /api\.arasaac\.org|commons\.wikimedia\.org/.test(r.url.host));
-    expect(searches.map(r => r.method)).toEqual(["GET", "GET"]);
+    // Switching to Photos searches it for the word still in the box, then "ball".
+    expect(searches.map(r => r.method)).toEqual(["GET", "GET", "GET"]);
     expect(searches[0].url.pathname).toBe("/v1/pictograms/en/search/bath");
-    expect(searches[1].url.searchParams.get("gsrsearch")).toBe("ball filetype:bitmap|drawing");
+    expect(searches[1].url.searchParams.get("gsrsearch")).toBe("bath filetype:bitmap|drawing");
+    expect(searches[2].url.searchParams.get("gsrsearch")).toBe("ball filetype:bitmap|drawing");
     // The sequence's contents never go along.
     for (const r of searches) expect(r.url.href).not.toMatch(/Morning|wake|school/i);
 });

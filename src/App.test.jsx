@@ -240,6 +240,28 @@ describe("sequence", () => {
         expect(screen.queryByRole("button", { name: /^Add \d/ })).not.toBeInTheDocument();
     });
 
+    it("keeps the search term when switching tabs, and searches the new tab for it", async () => {
+        seed([EVENING]);
+        const fetch = mockFetch(url => ({ body: String(url).includes("commons.wikimedia.org") ? {} : [DOG, CAT] }));
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        const box = () => screen.getByRole("textbox", { name: "Search pictograms" });
+        await user.type(box(), "pets{Enter}");
+        expect(await screen.findByRole("button", { name: "Select cat" })).toBeInTheDocument();
+
+        await user.click(screen.getByRole("tab", { name: "Photos" }));
+        expect(box()).toHaveValue("pets");
+        await waitFor(() =>
+            expect(fetch.mock.calls.some(([url]) => new URL(String(url)).searchParams.get("gsrsearch")?.startsWith("pets "))).toBe(true)
+        );
+
+        await user.click(screen.getByRole("tab", { name: "Link" }));
+        await user.click(screen.getByRole("tab", { name: "Pictograms" }));
+        expect(box()).toHaveValue("pets");
+        expect(await screen.findByRole("button", { name: "Select cat" })).toBeInTheDocument();
+    });
+
     it("tells the user when nothing matches", async () => {
         seed([EVENING]);
         mockFetch(() => ({ status: 404, body: [] }));
