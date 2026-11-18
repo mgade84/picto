@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Button, IconButton, Link, Snackbar, Stack, Typography } from "@mui/material";
-import ShareIcon from "@mui/icons-material/Share";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import { Link as RouterLink, useParams } from "react-router";
 import BackHeader from "../components/BackHeader";
-import ShareDialog from "../components/ShareDialog";
 import PictoAdder from "../components/PictoAdder";
 import PictogramBase from "../components/PictogramBase";
 import SortablePictograms from "../components/SortablePictograms";
@@ -38,7 +36,6 @@ export default function Sequence() {
     // after closing so the message doesn't blank out while it animates away.
     const [deleted, setDeleted] = useState(null);
     const closeSnackbar = () => setDeleted(d => d && { ...d, open: false });
-    const [sharing, setSharing] = useState(false);
     // Where the Add dialog will put the chosen pictograms: "end", an index,
     // or null while it's closed.
     const [addAt, setAddAt] = useState(null);
@@ -80,14 +77,7 @@ export default function Sequence() {
             <BackHeader
                 title={sequence.name}
                 sx={{ width: "100%", maxWidth: 600, px: 1, pt: 1 }}
-                actions={
-                    // Sharing changes nothing here, so it's available when locked too.
-                    <IconButton aria-label={t("share.button")} onClick={() => setSharing(true)}>
-                        <ShareIcon />
-                    </IconButton>
-                }
             />
-            <ShareDialog sequence={sequence} open={sharing} onClose={() => setSharing(false)} />
             {!locked && sequence.pictograms.length > 0 && (
                 <Typography
                     variant="body2"

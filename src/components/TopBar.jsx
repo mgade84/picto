@@ -1,11 +1,17 @@
+import { useState } from "react";
+import { Link, useMatch } from "react-router";
 import { AppBar, IconButton, Toolbar, Tooltip, Typography } from "@mui/material";
+import ShareIcon from "@mui/icons-material/Share";
+import PrintIcon from "@mui/icons-material/Print";
 import MenuIcon from "@mui/icons-material/Menu";
 import LockIcon from "@mui/icons-material/Lock";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
 import { useDrawerUpdate } from "../context/drawerContext";
 import { useEditLock } from "../context/editLockContext";
 import { useT } from "../i18n/languageContext";
-import { AppName } from "../SiteMap";
+import { AppName, Pages, printPath } from "../SiteMap";
+import { useCollections } from "../context/collectionsContext";
+import ShareDialog from "./ShareDialog";
 
 function LockButton() {
     const t = useT();
@@ -28,6 +34,33 @@ function LockButton() {
     );
 }
 
+// On a sequence's page: print or share it. Neither changes anything, so
+// they're there when editing is locked too.
+function SequenceActions() {
+    const t = useT();
+    const match = useMatch(Pages.sequence);
+    const { collections } = useCollections();
+    const [open, setOpen] = useState(false);
+    const sequence = match && collections.find(c => c.id === match.params.id);
+    if (!sequence) return null;
+    return (
+        <>
+            <IconButton
+                color="inherit"
+                component={Link}
+                to={printPath(sequence.id)}
+                aria-label={t("list.print", { name: sequence.name })}
+            >
+                <PrintIcon />
+            </IconButton>
+            <IconButton color="inherit" aria-label={t("share.button")} onClick={() => setOpen(true)}>
+                <ShareIcon />
+            </IconButton>
+            <ShareDialog sequence={sequence} open={open} onClose={() => setOpen(false)} />
+        </>
+    );
+}
+
 export default function TopBar() {
     const t = useT();
     const setOpenDrawer = useDrawerUpdate();
@@ -47,6 +80,7 @@ export default function TopBar() {
                 <Typography variant="h6" component="h1" sx={{ flexGrow: 1 }}>
                     {AppName}
                 </Typography>
+                <SequenceActions />
                 <LockButton />
             </Toolbar>
         </AppBar>

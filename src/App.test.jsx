@@ -1563,6 +1563,28 @@ describe("import and export", () => {
         expect(screen.getAllByRole("button", { name: "Share sequence" }).length).toBeGreaterThan(0);
     });
 
+    it("puts print and share in the top bar, before the padlock, only on a sequence's page", async () => {
+        seed([MORNING]);
+        const user = userEvent.setup();
+        renderApp("/sequence/m");
+        const bar = screen.getByRole("banner");
+        const print = within(bar).getByRole("link", { name: "Print Morning" });
+        const share = within(bar).getByRole("button", { name: "Share sequence" });
+        const lock = within(bar).getByRole("button", { name: "Lock editing" });
+        expect(print.nextElementSibling).toBe(share);
+        expect(share.nextElementSibling).toBe(lock);
+        await user.click(print);
+        expect(await screen.findByRole("region", { name: "Print preview" })).toBeInTheDocument();
+        cleanup();
+        for (const path of ["/", "/settings", "/about", "/sequence/m/print"]) {
+            renderApp(path);
+            const top = within(screen.getByRole("banner"));
+            expect(top.queryByRole("button", { name: "Share sequence" }), path).not.toBeInTheDocument();
+            expect(top.queryByRole("link", { name: "Print Morning" }), path).not.toBeInTheDocument();
+            cleanup();
+        }
+    });
+
     it("shares a sequence as a link that decodes back to it", async () => {
         seed([{ id: "m", name: "Morning", pictograms: ["wake up", "eat", "school"].map((text, i) => ({ id: `p${i}`, img: ara(10 + i), text })) }]);
         const user = userEvent.setup();
