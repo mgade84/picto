@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { cacheResult, cachedResult } from "./searchMemory";
 
 export const ARASAAC_API = "https://api.arasaac.org/v1";
 export const ARASAAC_STATIC = "https://static.arasaac.org/pictograms";
@@ -46,16 +47,21 @@ async function searchFirst(q, locales, signal) {
 export default function useArasaacSearch(query, locales = ["en"]) {
     const q = query.trim();
     const localeList = locales.join(",");
-    const key = q ? `${localeList}:${q}` : null;
+    const key = q ? `arasaac:${localeList}:${q}` : null;
+    // A search already done this session is shown without asking again.
+    const cached = key ? cachedResult(key) : undefined;
     // Holds the outcome of the last finished request, tagged with its key so
     // loading state is derived rather than set synchronously in the effect.
     const [result, setResult] = useState({ key: null });
 
     useEffect(() => {
-        if (!key) return;
+        if (!key || cachedResult(key)) return;
         const controller = new AbortController();
         searchFirst(q, localeList.split(","), controller.signal)
-            .then(({ icons, locale }) => setResult({ key, icons, locale, error: null }))
+            .then(({ icons, locale }) => {
+                cacheResult(key, { icons, locale });
+                setResult({ key, icons, locale, error: null });
+            })
             .catch(e => {
                 if (e.name !== "AbortError") {
                     setResult({ key, icons: null, locale: null, error: e.message });
@@ -66,6 +72,7 @@ export default function useArasaacSearch(query, locales = ["en"]) {
 
     const empty = { icons: null, locale: null, error: null };
     if (!key) return { loading: false, ...empty };
+    if (cached) return { loading: false, icons: cached.icons, locale: cached.locale, error: null };
     if (result.key !== key) return { loading: true, ...empty };
     return { loading: false, icons: result.icons, locale: result.locale, error: result.error };
 }

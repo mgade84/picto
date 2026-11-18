@@ -262,6 +262,42 @@ describe("sequence", () => {
         expect(await screen.findByRole("button", { name: "Select cat" })).toBeInTheDocument();
     });
 
+    it("remembers the tab, search term and results after adding, without searching again", async () => {
+        seed([{ ...EVENING, pictograms: [] }, { id: "m", name: "Morning", pictograms: [] }]);
+        const fetch = mockFetch(url => ({ body: String(url).includes("commons.wikimedia.org") ? {} : [DOG, CAT] }));
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        await user.type(screen.getByRole("textbox", { name: "Search pictograms" }), "pets{Enter}");
+        await user.click(await screen.findByRole("button", { name: "Select cat" }));
+        await user.click(screen.getByRole("button", { name: "Add 1 pictogram" }));
+        await dialogClosed();
+        const searches = fetch.mock.calls.length;
+
+        // Reopened: same term and results, nothing selected, no new search.
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        expect(screen.getByRole("textbox", { name: "Search pictograms" })).toHaveValue("pets");
+        expect(screen.getByRole("button", { name: "Select cat" })).toHaveAttribute("aria-pressed", "false");
+        expect(fetch.mock.calls.length).toBe(searches);
+
+        // Switching tabs back and forth doesn't search twice either.
+        await user.click(screen.getByRole("tab", { name: "Photos" }));
+        await waitFor(() => expect(fetch.mock.calls.length).toBe(searches + 1));
+        await user.click(screen.getByRole("tab", { name: "Pictograms" }));
+        await user.click(screen.getByRole("tab", { name: "Photos" }));
+        expect(fetch.mock.calls.length).toBe(searches + 1);
+        await user.click(screen.getByRole("button", { name: "Close" }));
+        await dialogClosed();
+        cleanup();
+
+        // Also in another sequence, on the tab used last.
+        renderApp("/sequence/m");
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        expect(screen.getByRole("tab", { name: "Photos" })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByRole("textbox", { name: "Search pictograms" })).toHaveValue("pets");
+        expect(fetch.mock.calls.length).toBe(searches + 1);
+    });
+
     it("tells the user when nothing matches", async () => {
         seed([EVENING]);
         mockFetch(() => ({ status: 404, body: [] }));

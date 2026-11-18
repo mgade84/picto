@@ -10,6 +10,7 @@ import PreferencesProvider from "./context/PreferencesProvider";
 import ProgressProvider from "./context/ProgressProvider";
 import { ResetContext } from "./context/resetContext";
 import { deleteAllImages } from "./images/imageStore";
+import { forgetSearches } from "./hooks/searchMemory";
 import LanguageProvider from "./i18n/LanguageProvider";
 import About from "./pages/About";
 import CollectionList from "./pages/CollectionList";
@@ -32,6 +33,7 @@ export default function App() {
                 // Everything in localStorage is Picto's (one origin per app),
                 // including the pre-0.3 key that would otherwise be migrated again.
                 localStorage.clear();
+                forgetSearches();
                 setNotice(true);
                 setGeneration(g => g + 1);
             },

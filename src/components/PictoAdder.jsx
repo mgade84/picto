@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getAdderMemory, rememberAdder } from "../hooks/searchMemory";
 import {
     Box,
     Button,
@@ -137,8 +138,9 @@ const SOURCES = [
 const DIRECT = ["own", "url"];
 
 // The dialog's contents. The Dialog unmounts them when closed, so the
-// selection starts empty every time it opens.
-function AdderContent({ onAdd, onClose, source, setSource }) {
+// selection starts empty every time it opens; the tab and the search term
+// come back from the session's memory (and the results from its cache).
+function AdderContent({ onAdd, onClose }) {
     const t = useT();
     // Chosen search results, in the order they'll be added. Kept across new
     // searches and between the Pictograms and Photos tabs.
@@ -146,8 +148,10 @@ function AdderContent({ onAdd, onClose, source, setSource }) {
     // One search term for the Pictograms and Photos tabs: what's typed, and
     // what was last searched for. Both survive switching tabs, and switching
     // searches the new tab for what's in the box.
-    const [text, setText] = useState("");
-    const [query, setQuery] = useState("");
+    const [source, setSource] = useState(() => getAdderMemory().source);
+    const [text, setText] = useState(() => getAdderMemory().text);
+    const [query, setQuery] = useState(() => getAdderMemory().query);
+    useEffect(() => rememberAdder({ source, text, query }), [source, text, query]);
     const search = { query, form: { value: text, onChange: setText, onSearch: setQuery } };
     const switchTab = tab => {
         setSource(tab);
@@ -225,13 +229,12 @@ function AdderContent({ onAdd, onClose, source, setSource }) {
  * one call. Opened by the + button (see SortablePictograms).
  */
 export default function PictoAdder({ open, onClose, onAdd }) {
-    const [source, setSource] = useState("pictograms");
     const theme = useTheme();
     const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
     return (
         <Dialog open={open} onClose={onClose} fullScreen={fullScreen} fullWidth maxWidth="sm">
-            <AdderContent onAdd={onAdd} onClose={onClose} source={source} setSource={setSource} />
+            <AdderContent onAdd={onAdd} onClose={onClose} />
         </Dialog>
     );
 }

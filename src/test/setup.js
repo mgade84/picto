@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
+import { forgetSearches } from "../hooks/searchMemory";
 
 // Fail on React/MUI warnings (invalid props, key warnings, ...) instead of
 // letting them scroll past in the output.
@@ -21,4 +22,6 @@ if (!URL.createObjectURL) {
 afterEach(() => {
     cleanup();
     localStorage.clear();
+    // The Add dialog's session memory and search cache live in a module.
+    forgetSearches();
 });

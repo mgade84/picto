@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { cacheResult, cachedResult } from "../hooks/searchMemory";
 
 // Wikimedia Commons: a large library of freely licensed photos and
 // drawings. Its API needs no key and allows browser requests (origin=*), and
@@ -69,20 +70,26 @@ async function search(query, signal) {
 /** Like useArasaacSearch, for photos on Wikimedia Commons. */
 export default function useCommonsSearch(query) {
     const q = query.trim();
+    const key = `commons:${q}`;
+    const cached = q ? cachedResult(key) : undefined;
     const [result, setResult] = useState({ key: null });
 
     useEffect(() => {
-        if (!q) return;
+        if (!q || cachedResult(key)) return;
         const controller = new AbortController();
         search(q, controller.signal)
-            .then(icons => setResult({ key: q, icons, error: null }))
+            .then(icons => {
+                cacheResult(key, { icons });
+                setResult({ key: q, icons, error: null });
+            })
             .catch(e => {
                 if (e.name !== "AbortError") setResult({ key: q, icons: null, error: e.message });
             });
         return () => controller.abort();
-    }, [q]);
+    }, [q, key]);
 
     if (!q) return { loading: false, icons: null, error: null };
+    if (cached) return { loading: false, icons: cached.icons, error: null };
     if (result.key !== q) return { loading: true, icons: null, error: null };
     return { loading: false, icons: result.icons, error: result.error };
 }
