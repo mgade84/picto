@@ -27,6 +27,7 @@ export default function Sequence() {
         insertPictogram,
         reorderPictogram,
         relabelPictogram,
+        setForbidden,
     } = useCollections();
     const { locked } = useEditLock();
     const progress = useProgress();
@@ -126,6 +127,7 @@ export default function Sequence() {
                         onAdd={index => setAddAt(index ?? "end")}
                         isFavorite={isFavorite}
                         onToggleFavorite={p => toggleFavorite(p)}
+                        onToggleForbidden={p => setForbidden(id, p.id, !p.forbidden)}
                     />
                     <PictoAdder
                         open={addAt !== null}

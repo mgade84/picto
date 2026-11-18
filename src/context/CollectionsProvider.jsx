@@ -85,6 +85,15 @@ export default function CollectionsProvider({ children }) {
                     const at = index == null || index < 0 || index > list.length ? list.length : index;
                     return [...list.slice(0, at), ...added, ...list.slice(at)];
                 }),
+            /** Marks a pictogram as forbidden (shown with a red "not allowed" sign) or not. */
+            setForbidden: (id, pictoId, forbidden) =>
+                updatePictograms(id, list =>
+                    list.map(p => {
+                        if (p.id !== pictoId) return p;
+                        const { forbidden: _, ...rest } = p;
+                        return forbidden ? { ...rest, forbidden: true } : rest;
+                    })
+                ),
             relabelPictogram: (id, pictoId, text) =>
                 updatePictograms(id, list =>
                     list.map(p => (p.id === pictoId ? { ...p, text } : p))

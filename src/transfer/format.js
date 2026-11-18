@@ -88,10 +88,11 @@ export async function buildExport(collections, { kind, appVersion, favorites = [
         app: appVersion,
         collections: collections.map(c => ({
             name: c.name,
-            pictograms: (c.pictograms ?? []).map(({ img, text, credit }) => ({
+            pictograms: (c.pictograms ?? []).map(({ img, text, credit, forbidden }) => ({
                 img,
                 text,
                 ...(credit && { credit }),
+                ...(forbidden && { forbidden: true }),
             })),
         })),
         ...(favs.length && {
@@ -208,7 +209,12 @@ export function parseImport(textContent) {
                 continue;
             }
             const credit = cleanCredit(p.credit);
-            pictograms.push({ img, text: text(p.text), ...(credit && { credit }) });
+            pictograms.push({
+                img,
+                text: text(p.text),
+                ...(credit && { credit }),
+                ...(p.forbidden === true && { forbidden: true }),
+            });
         }
         return { name: text(c?.name) || "Picto", pictograms };
     });

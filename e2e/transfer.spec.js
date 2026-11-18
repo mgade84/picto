@@ -32,7 +32,8 @@ async function freshPage(browser, baseURL) {
 test("backup, delete everything, restore: sequences, favourites and own photos come back", async ({ page, browser }, testInfo) => {
     await openSeededSequence(page);
     await addOwnPhoto(page, browser, "kitchen");
-    await page.getByRole("button", { name: "Favorite: kitchen" }).click();
+    await page.getByRole("button", { name: "Options for kitchen" }).click();
+    await page.getByRole("menuitem", { name: "Add to favorites" }).click();
 
     await page.goto("/settings");
     const downloading = page.waitForEvent("download");
@@ -85,7 +86,9 @@ test("backup, delete everything, restore: sequences, favourites and own photos c
     expect(await storedTexts(page)).toEqual(["wake up", "eat", "school", "kitchen"]);
     expect(await imageSize(page.getByRole("img", { name: "kitchen" }))).toEqual([600, 600]);
     // The favourite came back too, own photo and all.
-    await expect(page.getByRole("button", { name: "Favorite: kitchen" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Options for kitchen" }).click();
+    await expect(page.getByRole("menuitem", { name: "Remove from favorites" })).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Add pictogram" }).click();
     const favorites = page.getByTestId("favorites");
     expect(await imageSize(favorites.locator("img").first())).toEqual([600, 600]);

@@ -29,6 +29,7 @@ import { useCollections } from "../context/collectionsContext";
 import { PRINT_DIRECTIONS, PRINT_ORIENTATIONS, usePreferences } from "../context/preferencesContext";
 import { useT } from "../i18n/languageContext";
 import useImageSrc from "../images/useImageSrc";
+import ForbiddenSign from "../components/ForbiddenSign";
 import { PAGE_MARGIN, TITLE_HEIGHT, maxPerLine, pageSize, sheetLayout } from "../print/layout";
 import { savePdf } from "../print/makePdf";
 import { Pages } from "../SiteMap";
@@ -80,14 +81,18 @@ function PrintStyles({ orientation }) {
     );
 }
 
-function PrintImage({ img, alt }) {
+function PrintImage({ img, alt, forbidden }) {
     return (
-        <Box
-            component="img"
-            src={useImageSrc(img)}
-            alt={alt}
-            sx={{ width: "100%", flex: 1, minHeight: 0, objectFit: "contain" }}
-        />
+        // The picture's square, with the "not allowed" sign over it if needed.
+        <Box sx={{ position: "relative", width: "100%", flex: 1, minHeight: 0 }}>
+            <Box
+                component="img"
+                src={useImageSrc(img)}
+                alt={alt}
+                sx={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
+            />
+            {forbidden && <ForbiddenSign />}
+        </Box>
     );
 }
 
@@ -151,7 +156,7 @@ function Sheet({ sequence, layout, cells, pageIndex }) {
                             overflow: "hidden",
                         }}
                     >
-                        <PrintImage img={p.img} alt={p.text} />
+                        <PrintImage img={p.img} alt={p.text} forbidden={p.forbidden} />
                         <Box sx={{ fontSize: mm(labelSize), lineHeight: mm(labelHeight), maxWidth: "100%", ...ellipsis }}>
                             {p.text}
                         </Box>

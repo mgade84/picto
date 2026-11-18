@@ -1,6 +1,7 @@
 import { isLocal, loadImage as loadStoredImage } from "../images/imageStore";
 import { shareOrDownload } from "../share/shareFile";
 import { sheetLayout } from "./layout";
+import { FORBIDDEN } from "./forbidden";
 
 const MM_TO_PT = 72 / 25.4;
 const IMAGE_TIMEOUT_MS = 15000;
@@ -53,6 +54,19 @@ function fit(doc, text, width) {
     let s = text;
     while (s.length > 1 && doc.getTextWidth(`${s}...`) > width) s = s.slice(0, -1);
     return `${s.trimEnd()}...`;
+}
+
+// The red "not allowed" sign over a picture of `side` mm centred at cx, cy:
+// the same shape as ForbiddenSign on screen. Restores the black border pen.
+function drawForbidden(doc, cx, cy, side, border) {
+    const r = FORBIDDEN.radius * side;
+    const d = r / Math.SQRT2;
+    doc.setDrawColor(FORBIDDEN.color);
+    doc.setLineWidth(FORBIDDEN.width * side);
+    doc.circle(cx, cy, r, "S");
+    doc.line(cx - d, cy - d, cx + d, cy + d);
+    doc.setDrawColor(0);
+    doc.setLineWidth(border);
 }
 
 /**
@@ -116,6 +130,7 @@ export async function makePdf(sequence, options) {
                     "FAST"
                 );
             }
+            if (p.forbidden) drawForbidden(doc, x + inset + side / 2, y + inset + side / 2, side, border);
             doc.text(fit(doc, p.text, side), x + w / 2, y + inset + side + labelHeight / 2, {
                 align: "center",
                 baseline: "middle",

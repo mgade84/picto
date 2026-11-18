@@ -1,5 +1,10 @@
-import { Box, Button, IconButton } from "@mui/material";
+import { useState } from "react";
+import { Box, Button, ListItemIcon, ListItemText, Menu, MenuItem } from "@mui/material";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import MenuButton from "./MenuButton";
+import PictureInfo from "./PictureInfo";
 import StarIcon from "@mui/icons-material/Star";
+import StarBorderIcon from "@mui/icons-material/StarBorder";
 import { useFavorites } from "../context/favoritesContext";
 import { useT } from "../i18n/languageContext";
 import useImageSrc from "../images/useImageSrc";
@@ -16,44 +21,21 @@ export function TileImage({ img }) {
     );
 }
 
-// The star in a tile's or card's corner: its own 44 px button, with the star
-// itself tucked into the top-right corner of it. White with a thin black
-// outline, or black with a thin white outline when it's a favourite.
-export function FavoriteStar({ label, on, onClick, sx, ...rest }) {
-    const t = useT();
-    return (
-        <IconButton
-            aria-label={t("fav.toggle", { label })}
-            aria-pressed={on}
-            onClick={onClick}
-            {...rest}
-            sx={{
-                width: 44,
-                height: 44,
-                p: "2px",
-                borderRadius: 1,
-                justifyContent: "flex-end",
-                alignItems: "flex-start",
-                "& svg": { fontSize: 20, color: on ? "#000" : "#fff" },
-                // A thin outline in the opposite colour, so either star shows on any picture.
-                "& svg path": { stroke: on ? "#fff" : "#000", strokeWidth: 1.2, strokeLinejoin: "round" },
-                ...sx,
-            }}
-        >
-            <StarIcon />
-        </IconButton>
-    );
-}
-
 // Square tiles that fill the width (3 across on a small phone), with little
 // padding so the picture gets the room. Thumbnails are 300-330 px, so they
 // stay sharp at this size. Tapping a tile selects or deselects it; selected
-// tiles show their place in the order they'll be added. The star in the
-// corner marks the picture as a favourite.
+// tiles show their place in the order they'll be added. The ⋮ in the corner
+// opens a menu (favourite, picture info), and a small star shows favourites.
 export default function IconSelector({ icons, selected, onToggle, testId = "search-results" }) {
     const t = useT();
     const { isFavorite, toggleFavorite } = useFavorites();
     const order = new Map(selected.map((icon, i) => [icon.id, i + 1]));
+    // One menu and one info dialog for the grid: { icon, anchor } of the tile.
+    const [menu, setMenu] = useState(null);
+    // The info dialog keeps its icon while it fades out.
+    const [info, setInfo] = useState({ icon: null, open: false });
+    const menuIcon = menu?.icon;
+    const menuFavorite = menuIcon ? isFavorite(menuIcon.img) : false;
     return (
         <Box
             data-testid={testId}
@@ -107,17 +89,59 @@ export default function IconSelector({ icons, selected, onToggle, testId = "sear
                                 </Box>
                             )}
                         </Button>
-                        <FavoriteStar
-                            label={label}
-                            on={favorite}
-                            onClick={() =>
-                                toggleFavorite({ img: icon.img, text: icon.text, thumb: icon.thumb, credit: icon.credit })
-                            }
-                            sx={{ position: "absolute", top: 0, right: 0 }}
+                        {favorite && (
+                            <StarIcon
+                                aria-hidden
+                                data-testid="favorite-mark"
+                                sx={{
+                                    position: "absolute",
+                                    right: 4,
+                                    bottom: 4,
+                                    fontSize: 18,
+                                    color: "#000",
+                                    pointerEvents: "none",
+                                    "& path": { stroke: "#fff", strokeWidth: 1.2 },
+                                }}
+                            />
+                        )}
+                        <MenuButton
+                            label={t("card.menu", { label })}
+                            open={menuIcon?.id === icon.id}
+                            onClick={e => setMenu({ icon, anchor: e.currentTarget })}
                         />
                     </Box>
                 );
             })}
+            <Menu
+                anchorEl={menu?.anchor}
+                open={Boolean(menu)}
+                onClose={() => setMenu(null)}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}
+            >
+                <MenuItem
+                    onClick={() => {
+                        const { img, text, thumb, credit } = menuIcon;
+                        toggleFavorite({ img, text, thumb, credit });
+                        setMenu(null);
+                    }}
+                >
+                    <ListItemIcon>{menuFavorite ? <StarIcon /> : <StarBorderIcon />}</ListItemIcon>
+                    <ListItemText>{t(menuFavorite ? "card.favoriteRemove" : "card.favoriteAdd")}</ListItemText>
+                </MenuItem>
+                <MenuItem
+                    onClick={() => {
+                        setInfo({ icon: menuIcon, open: true });
+                        setMenu(null);
+                    }}
+                >
+                    <ListItemIcon>
+                        <InfoOutlinedIcon />
+                    </ListItemIcon>
+                    <ListItemText>{t("card.info")}</ListItemText>
+                </MenuItem>
+            </Menu>
+            <PictureInfo pictogram={info.icon} open={info.open} onClose={() => setInfo(i => ({ ...i, open: false }))} />
         </Box>
     );
 }

@@ -156,6 +156,32 @@ test("many search results never squeeze the tabs: only the results scroll", asyn
     await shot(page, "many-results", testInfo);
 });
 
+test("the card menu: forbidden sign, picture info, and a PDF with the sign", async ({ page }, testInfo) => {
+    await openSeededSequence(page);
+    const menuButton = page.getByRole("button", { name: "Options for eat" });
+    const box = await menuButton.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await menuButton.tap();
+    await page.getByRole("menuitem", { name: "Mark as forbidden" }).tap();
+    await expect(page.getByRole("img", { name: "Forbidden" })).toBeVisible();
+    // Tapping the menu didn't move or delete anything.
+    expect(await storedTexts(page)).toEqual(["wake up", "eat", "school"]);
+    await shot(page, "forbidden", testInfo);
+
+    await page.getByRole("button", { name: "Options for eat" }).tap();
+    await page.getByRole("menuitem", { name: "Picture info" }).tap();
+    const dialog = page.getByRole("dialog", { name: "About the picture" });
+    await expect(dialog.getByTestId("picture-info")).toContainText("ARASAAC pictogram");
+    await expectNoHorizontalScroll(page, "picture info");
+    await dialog.getByRole("button", { name: "Close" }).tap();
+
+    await page.goto("/sequence/s1/print");
+    await expect(page.getByTestId("print-cell").nth(1).getByRole("img", { name: "Forbidden" })).toBeVisible();
+    await page.getByRole("button", { name: "Save PDF" }).tap();
+    await expect(page.getByRole("button", { name: "Save PDF" })).toBeEnabled();
+});
+
 test("buttons are big enough to tap", async ({ page }) => {
     await openSeededSequence(page);
     for (const path of ["/", "/sequence/s1", "/sequence/s1/print"]) {

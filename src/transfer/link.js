@@ -75,9 +75,13 @@ export function encodeSequence(sequence) {
     const payload = {
         v: 1,
         n: sequence.name,
-        p: sequence.pictograms.map(({ img, text, credit }) =>
-            credit ? [shortImg(img), text, [credit.author, credit.license, credit.url]] : [shortImg(img), text]
-        ),
+        // [img, text], then the credit (or 0), then 1 if it's forbidden.
+        p: sequence.pictograms.map(({ img, text, credit, forbidden }) => {
+            const entry = [shortImg(img), text];
+            if (credit || forbidden) entry.push(credit ? [credit.author, credit.license, credit.url] : 0);
+            if (forbidden) entry.push(1);
+            return entry;
+        }),
     };
     return `${PARAM}=${toBase64Url(deflateSync(strToU8(JSON.stringify(payload)), { level: 9 }))}`;
 }
@@ -107,12 +111,13 @@ export function decodeSequence(hash) {
                 collections: [
                     {
                         name: payload.n,
-                        pictograms: payload.p.map(([img, text, credit]) => ({
+                        pictograms: payload.p.map(([img, text, credit, flags]) => ({
                             img: longImg(img),
                             text,
                             ...(Array.isArray(credit) && {
                                 credit: { author: credit[0], license: credit[1], url: credit[2] },
                             }),
+                            ...(flags === 1 && { forbidden: true }),
                         })),
                     },
                 ],

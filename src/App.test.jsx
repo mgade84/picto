@@ -9,6 +9,7 @@ import { LOCK_KEY } from "./context/editLockContext";
 import { PREFERENCES_KEY } from "./context/preferencesContext";
 import { isLocal, loadImage, saveImage } from "./images/imageStore";
 import { decodeSequence, encodeSequence } from "./transfer/link";
+import { buildExport, parseImport } from "./transfer/format";
 
 // jsdom can't decode or draw images; the real processing is covered by e2e.
 vi.mock("./images/processImage", () => ({
@@ -915,20 +916,41 @@ describe("favorites", () => {
         // No favourites yet: the dialog opens on pictogram search.
         expect(screen.getByRole("tab", { name: "Pictograms" })).toHaveAttribute("aria-selected", "true");
         await user.type(screen.getByRole("textbox", { name: "Search pictograms" }), "pets{Enter}");
-        const star = await screen.findByRole("button", { name: "Favorite: cat" });
-        expect(star).toHaveAttribute("aria-pressed", "false");
-        await user.click(star);
-        expect(star).toHaveAttribute("aria-pressed", "true");
-        // Starring doesn't select.
+        expect(await screen.findByRole("button", { name: "Select cat" })).toBeInTheDocument();
+        expect(screen.queryByTestId("favorite-mark")).not.toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Options for cat" }));
+        await user.click(screen.getByRole("menuitem", { name: "Add to favorites" }));
+        // Marked with a small star; starring doesn't select, and the Add dialog stays open.
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+        expect(screen.getAllByTestId("favorite-mark")).toHaveLength(1);
         expect(screen.getByRole("button", { name: "Select cat" })).toHaveAttribute("aria-pressed", "false");
+        expect(screen.getByRole("dialog", { name: "Add a pictogram" })).toBeInTheDocument();
         expect(favs().favorites).toEqual([expect.objectContaining({ img: expect.stringContaining("2517_500.png"), text: "cat" })]);
 
         await user.click(screen.getByRole("tab", { name: "Favorites" }));
         const grid = screen.getByTestId("favorites");
-        await user.click(within(grid).getByRole("button", { name: "Favorite: cat" }));
+        await user.click(within(grid).getByRole("button", { name: "Options for cat" }));
+        await user.click(screen.getByRole("menuitem", { name: "Remove from favorites" }));
         expect(screen.queryByTestId("favorites")).not.toBeInTheDocument();
         expect(screen.getByText(/No favorites yet/)).toBeInTheDocument();
         expect(favs().favorites).toEqual([]);
+    });
+
+    it("shows picture info for a search result", async () => {
+        seed([{ ...EVENING, pictograms: [] }]);
+        mockFetch(() => ({ body: [DOG, CAT] }));
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        await openAdder(user);
+        await user.type(screen.getByRole("textbox", { name: "Search pictograms" }), "pets{Enter}");
+        await user.click(await screen.findByRole("button", { name: "Options for dog" }));
+        await user.click(screen.getByRole("menuitem", { name: "Picture info" }));
+        const info = await screen.findByRole("dialog", { name: "About the picture" });
+        expect(within(info).getByTestId("picture-info")).toHaveTextContent(/ARASAAC pictogram.*Number7202/);
+        await user.click(within(info).getByRole("button", { name: "Close" }));
+        // Back in the Add dialog, nothing selected.
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "About the picture" })).not.toBeInTheDocument());
+        expect(screen.getByRole("button", { name: "Select dog" })).toHaveAttribute("aria-pressed", "false");
     });
 
     it("stars a card with its own label, and adds favourites from the tab, which then opens first", async () => {
@@ -939,9 +961,15 @@ describe("favorites", () => {
         ]);
         const user = userEvent.setup();
         renderApp("/sequence/m");
-        await user.click(screen.getByRole("button", { name: "Favorite: eat" }));
-        await user.click(screen.getByRole("button", { name: "Favorite: school" }));
+        for (const label of ["eat", "school"]) {
+            await user.click(screen.getByRole("button", { name: `Options for ${label}` }));
+            await user.click(screen.getByRole("menuitem", { name: "Add to favorites" }));
+        }
         expect(favs().favorites.map(f => f.text)).toEqual(["school", "eat"]);
+        // The menu now offers to remove it again.
+        await user.click(screen.getByRole("button", { name: "Options for eat" }));
+        expect(screen.getByRole("menuitem", { name: "Remove from favorites" })).toBeInTheDocument();
+        await user.keyboard("{Escape}");
         cleanup();
 
         renderApp("/sequence/e");
@@ -966,16 +994,18 @@ describe("favorites", () => {
         ]);
     });
 
-    it("shows no stars on cards while locked, or on done cards", async () => {
+    it("shows no card menu while locked, or on done cards", async () => {
         seed([MORNING]);
         localStorage.setItem("progress", JSON.stringify({ m: ["a"] }));
         renderApp("/sequence/m");
-        expect(screen.queryByRole("button", { name: "Favorite: wake up" })).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Favorite: eat" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Options for wake up" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Options for eat" })).toBeInTheDocument();
+        // Cards have no star of their own any more: it's in the menu.
+        expect(screen.queryByRole("button", { name: /^Favorite:/ })).not.toBeInTheDocument();
         cleanup();
         localStorage.setItem("editLocked", "true");
         renderApp("/sequence/m");
-        expect(screen.queryByRole("button", { name: /^Favorite:/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /^Options for/ })).not.toBeInTheDocument();
     });
 
     it("keeps a starred own image when no sequence uses it any more", async () => {
@@ -996,6 +1026,104 @@ describe("favorites", () => {
         );
         renderApp("/sequence/e");
         expect(screen.getByRole("button", { name: "Add pictogram" })).toBeInTheDocument();
+    });
+});
+
+describe("card menu", () => {
+    const ara = id => `https://static.arasaac.org/pictograms/${id}/${id}_500.png`;
+    const openMenu = async (user, label) => {
+        await user.click(screen.getByRole("button", { name: `Options for ${label}` }));
+        return screen.getByRole("menu");
+    };
+
+    it("marks a pictogram as forbidden with a red sign, and removes it again", async () => {
+        seed([MORNING]);
+        const user = userEvent.setup();
+        renderApp("/sequence/m");
+        expect(screen.queryByRole("img", { name: "Forbidden" })).not.toBeInTheDocument();
+        await user.click(within(await openMenu(user, "eat")).getByRole("menuitem", { name: "Mark as forbidden" }));
+        expect(screen.getAllByRole("img", { name: "Forbidden" })).toHaveLength(1);
+        expect(stored()[0].pictograms[1]).toMatchObject({ text: "eat", forbidden: true });
+        // Still shown when editing is locked.
+        localStorage.setItem("editLocked", "true");
+        cleanup();
+        renderApp("/sequence/m");
+        expect(screen.getAllByRole("img", { name: "Forbidden" })).toHaveLength(1);
+        localStorage.removeItem("editLocked");
+        cleanup();
+        renderApp("/sequence/m");
+        await user.click(within(await openMenu(user, "eat")).getByRole("menuitem", { name: "Remove forbidden" }));
+        expect(screen.queryByRole("img", { name: "Forbidden" })).not.toBeInTheDocument();
+        expect(stored()[0].pictograms[1]).not.toHaveProperty("forbidden");
+    });
+
+    it("keys in the menu never drag or delete the card", async () => {
+        seed([MORNING]);
+        const user = userEvent.setup();
+        renderApp("/sequence/m");
+        await openMenu(user, "eat");
+        await user.keyboard("{ArrowDown}{Delete}{Backspace} ");
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+        expect(stored()[0].pictograms.map(p => p.text)).toEqual(["wake up", "eat", "school"]);
+    });
+
+    it("shows where a picture comes from", async () => {
+        const own = await saveImage(new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2])], { type: "image/jpeg" }));
+        seed([
+            {
+                id: "m",
+                name: "Mix",
+                pictograms: [
+                    { id: "a", img: ara(2517), text: "cat" },
+                    {
+                        id: "b",
+                        img: "https://upload.wikimedia.org/thumb/a/ab/Dog.jpg/960px-Dog.jpg",
+                        text: "dog",
+                        credit: { author: "Jane Doe", license: "CC BY 4.0", url: "https://commons.wikimedia.org/wiki/File:Dog.jpg" },
+                    },
+                    { id: "c", img: own, text: "kitchen" },
+                    { id: "d", img: "https://pictures.example.com/bus.png", text: "bus" },
+                ],
+            },
+        ]);
+        const user = userEvent.setup();
+        renderApp("/sequence/m");
+        const info = async label => {
+            await user.click(within(await openMenu(user, label)).getByRole("menuitem", { name: "Picture info" }));
+            const dialog = await screen.findByRole("dialog", { name: "About the picture" });
+            const text = within(dialog).getByTestId("picture-info").textContent;
+            await user.click(within(dialog).getByRole("button", { name: "Close" }));
+            await dialogClosed();
+            return { text, dialog };
+        };
+
+        expect((await info("cat")).text).toMatch(/SourceARASAAC pictogramNumber2517AuthorSergio PalaoLicenseCC BY-NC-SA 4.0/);
+        expect((await info("dog")).text).toMatch(/SourceWikimedia CommonsAuthorJane DoeLicenseCC BY 4.0File pagecommons.wikimedia.org/);
+        expect((await info("kitchen")).text).toMatch(/SourceOwn image.*Stored size<\s1\skB/);
+        expect((await info("bus")).text).toMatch(/SourceAnother websiteWebsitepictures.example.comAddresshttps:\/\/pictures.example.com\/bus.png/);
+    });
+
+    it("keeps forbidden in backups, shared files and links", async () => {
+        const seq = { name: "S", pictograms: [{ img: ara(1), text: "candy", forbidden: true }, { img: ara(2), text: "apple" }] };
+        const file = parseImport(JSON.stringify(await buildExport([seq], { kind: "sequence" })));
+        expect(file.collections[0].pictograms).toEqual([
+            { img: ara(1), text: "candy", forbidden: true },
+            { img: ara(2), text: "apple" },
+        ]);
+        const link = decodeSequence(`#${encodeSequence(seq)}`);
+        expect(link.pictograms).toEqual([
+            { img: ara(1), text: "candy", forbidden: true },
+            { img: ara(2), text: "apple" },
+        ]);
+    });
+
+    it("shows the forbidden sign in the print preview", () => {
+        seed([{ id: "m", name: "Morning", pictograms: [{ id: "a", img: ara(1), text: "candy", forbidden: true }, { id: "b", img: ara(2), text: "apple" }] }]);
+        renderApp("/sequence/m/print");
+        const cells = screen.getAllByTestId("print-cell");
+        expect(within(cells[0]).getByRole("img", { name: "Forbidden" })).toBeInTheDocument();
+        expect(within(cells[1]).queryByRole("img", { name: "Forbidden" })).not.toBeInTheDocument();
     });
 });
 
