@@ -27,8 +27,10 @@ export const LIMITS = {
     textLength: 200,
 };
 
-// Where a pictogram's picture may come from (same as the app's CSP img-src).
+// Picto's own picture sources. Pictures added by web address (the Link tab)
+// may come from any https site; those count as "other websites".
 export const ALLOWED_IMAGE_HOSTS = ["static.arasaac.org", "upload.wikimedia.org", "thumb.wikimedia.org"];
+const MAX_URL_LENGTH = 2000;
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -111,13 +113,24 @@ export function sniffImageType(bytes) {
     return null;
 }
 
-function isAllowedRemoteImage(img) {
+/**
+ * Whether `img` is a usable web picture: an https address (any site, as the
+ * Link tab allows), not too long and without a user name or password in it.
+ * Everything else (http, data:, javascript: ...) is refused.
+ */
+export function isWebImage(img) {
+    if (typeof img !== "string" || img.length > MAX_URL_LENGTH) return false;
     try {
         const url = new URL(img);
-        return url.protocol === "https:" && ALLOWED_IMAGE_HOSTS.includes(url.hostname);
+        return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
     } catch {
         return false;
     }
+}
+
+/** A web picture from a site other than ARASAAC or Wikimedia Commons. */
+export function isOtherWebsite(img) {
+    return isWebImage(img) && !ALLOWED_IMAGE_HOSTS.includes(new URL(img).hostname);
 }
 
 const text = (value, max = LIMITS.textLength) =>
@@ -140,7 +153,7 @@ function cleanCredit(credit) {
  * Parses and validates a Picto file. Returns
  *   { kind, exported, collections: [{ name, pictograms: [{ img, text, credit? }] }],
  *     images: Map<"local:<id>", Blob>, skipped }
- * where `skipped` counts pictograms left out (unknown picture source, or a
+ * where `skipped` counts pictograms left out (not an https picture, or a
  * missing or invalid embedded image). Throws ImportError on anything that
  * isn't a usable Picto file.
  */
@@ -179,7 +192,7 @@ export function parseImport(textContent) {
         const pictograms = [];
         for (const p of Array.isArray(c?.pictograms) ? c.pictograms.slice(0, LIMITS.pictogramsPerCollection) : []) {
             const img = typeof p?.img === "string" ? p.img : "";
-            const ok = isLocal(img) ? images.has(img) : isAllowedRemoteImage(img);
+            const ok = isLocal(img) ? images.has(img) : isWebImage(img);
             if (!ok) {
                 skipped++;
                 continue;
@@ -205,6 +218,8 @@ export function summarize(parsed) {
         sequences: parsed.collections.length,
         pictograms: parsed.collections.reduce((n, c) => n + c.pictograms.length, 0),
         images: parsed.images.size,
+        // Pictures shown from other websites, which can see when they're shown.
+        otherWebsites: parsed.collections.reduce((n, c) => n + c.pictograms.filter(p => isOtherWebsite(p.img)).length, 0),
         skipped: parsed.skipped,
     };
 }

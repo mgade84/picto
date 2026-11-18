@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import App from "./App";
@@ -812,6 +812,77 @@ describe("printing", () => {
     });
 });
 
+
+describe("pictures from a web address", () => {
+    const ara = id => `https://static.arasaac.org/pictograms/${id}/${id}_500.png`;
+    const openLinkTab = async user => {
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        await user.click(screen.getByRole("tab", { name: "Link" }));
+        return screen.getByRole("textbox", { name: "Picture address" });
+    };
+
+    it("adds a picture by its address, with a label suggested from the file name", async () => {
+        seed([{ ...EVENING, pictograms: [] }]);
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        const field = await openLinkTab(user);
+        const url = "https://pictures.example.com/images/brush-teeth.png";
+        await user.type(field, url);
+
+        // Nothing to add until the picture has loaded.
+        expect(screen.queryByRole("button", { name: "Add", exact: true })).not.toBeInTheDocument();
+        const preview = screen.getByRole("img", { name: "Preview" });
+        expect(preview).toHaveAttribute("src", url);
+        expect(preview).toHaveAttribute("referrerpolicy", "no-referrer");
+        fireEvent.load(preview);
+
+        expect(screen.getByRole("textbox", { name: "Label" })).toHaveValue("brush teeth");
+        await user.click(screen.getByRole("button", { name: "Add", exact: true }));
+        await dialogClosed();
+        expect(stored()[0].pictograms).toEqual([expect.objectContaining({ img: url, text: "brush teeth" })]);
+        expect(screen.getByRole("img", { name: "brush teeth" })).toHaveAttribute("src", url);
+    });
+
+    it("explains addresses that aren't https or aren't a picture", async () => {
+        seed([{ ...EVENING, pictograms: [] }]);
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        const field = await openLinkTab(user);
+        await user.type(field, "http://pictures.example.com/cat.png");
+        expect(screen.getByText("Only addresses that start with https:// work.")).toBeInTheDocument();
+
+        await user.clear(field);
+        await user.type(field, "https://pictures.example.com/page.html");
+        fireEvent.error(screen.getByRole("img", { name: "Preview", hidden: true }));
+        expect(screen.getByText(/There's no picture at this address/)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Add", exact: true })).not.toBeInTheDocument();
+    });
+
+    it("shows icons on all four tabs", async () => {
+        seed([EVENING]);
+        const user = userEvent.setup();
+        renderApp("/sequence/e");
+        await user.click(screen.getByRole("button", { name: "Add pictogram" }));
+        const tabs = screen.getAllByRole("tab");
+        expect(tabs.map(t => t.textContent)).toEqual(["Pictograms", "Photos", "Own image", "Link"]);
+        for (const tab of tabs) expect(tab.querySelector("svg")).not.toBeNull();
+    });
+
+    it("doesn't load other websites' pictures in a shared link's preview, and says so", async () => {
+        const link = encodeSequence({
+            name: "Web",
+            pictograms: [
+                { img: ara(5), text: "ara" },
+                { img: "https://pictures.example.com/cat.png", text: "cat" },
+            ],
+        });
+        renderApp(`/import#${link}`);
+        const preview = screen.getByTestId("link-preview");
+        const srcs = [...preview.querySelectorAll("img")].map(i => i.getAttribute("src"));
+        expect(srcs).toEqual([ara(5)]);
+        expect(screen.getByText(/1 picture is shown from websites other than ARASAAC/)).toBeInTheDocument();
+    });
+});
 
 describe("own images", () => {
     const openOwnTab = async user => {

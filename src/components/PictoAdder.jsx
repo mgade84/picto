@@ -20,6 +20,11 @@ import CloseIcon from "@mui/icons-material/Close";
 import useArasaacSearch from "../hooks/useArasaacSearch";
 import useCommonsSearch from "../images/useCommonsSearch";
 import OwnImageForm from "./OwnImageForm";
+import UrlImageForm from "./UrlImageForm";
+import EmojiPeopleIcon from "@mui/icons-material/EmojiPeople";
+import PhotoLibraryIcon from "@mui/icons-material/PhotoLibrary";
+import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
+import LinkIcon from "@mui/icons-material/Link";
 import { useLanguage, useT } from "../i18n/languageContext";
 import { SEARCH_LOCALES } from "../i18n/strings";
 import IconSelector from "./IconSelector";
@@ -121,7 +126,15 @@ function PhotoSearch({ selected, onToggle }) {
     );
 }
 
-const SOURCES = ["pictograms", "photos", "own"];
+// The dialog's tabs and their icons.
+const SOURCES = [
+    ["pictograms", EmojiPeopleIcon],
+    ["photos", PhotoLibraryIcon],
+    ["own", PhotoCameraIcon],
+    ["url", LinkIcon],
+];
+// Tabs that add one picture straight away instead of selecting results.
+const DIRECT = ["own", "url"];
 
 // The dialog's contents. The Dialog unmounts them when closed, so the
 // selection starts empty every time it opens.
@@ -153,15 +166,23 @@ function AdderContent({ onAdd, onClose, source, setSource }) {
                 variant="fullWidth"
                 sx={{ borderBottom: 1, borderColor: "divider", mb: 1 }}
             >
-                {SOURCES.map(s => (
-                    <Tab key={s} value={s} label={t(`add.tab.${s}`)} />
+                {SOURCES.map(([s, Icon]) => (
+                    <Tab
+                        key={s}
+                        value={s}
+                        icon={<Icon />}
+                        label={t(`add.tab.${s}`)}
+                        // Four tabs share a phone's width: small label under the icon.
+                        sx={{ minWidth: 0, px: 0.5, fontSize: "0.75rem", lineHeight: 1.2, textTransform: "none" }}
+                    />
                 ))}
             </Tabs>
             {source === "pictograms" && <PictogramSearch selected={selected} onToggle={toggle} />}
             {source === "photos" && <PhotoSearch selected={selected} onToggle={toggle} />}
-            {/* An own image is added straight away, after anything already selected. */}
+            {/* Own images and links are added straight away, after anything already selected. */}
             {source === "own" && <OwnImageForm onAdd={icon => addAll([icon])} />}
-            {selected.length > 0 && source !== "own" && (
+            {source === "url" && <UrlImageForm onAdd={icon => addAll([icon])} />}
+            {selected.length > 0 && !DIRECT.includes(source) && (
                 <Box
                     sx={{
                         position: "sticky",

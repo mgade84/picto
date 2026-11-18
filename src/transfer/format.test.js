@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { saveImage } from "../images/imageStore";
-import { ImportError, buildExport, parseImport, sniffImageType, summarize, uniqueName } from "./format";
+import { ImportError, buildExport, isOtherWebsite, isWebImage, parseImport, sniffImageType, summarize, uniqueName } from "./format";
 import { canShareAsLink, decodeSequence, encodeSequence, linkStatus, sequenceLink } from "./link";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
@@ -17,6 +17,23 @@ const errorCode = fn => {
     }
     return "no error";
 };
+
+describe("web pictures", () => {
+    it("are https addresses on any site, without passwords, not too long", () => {
+        expect(isWebImage("https://pictures.example.com/a.png")).toBe(true);
+        expect(isWebImage("https://static.arasaac.org/pictograms/1/1_500.png")).toBe(true);
+        for (const bad of ["http://x.dk/a.png", "javascript:alert(1)", "data:image/png;base64,AA", "local:abc", "https://u:p@x.dk/a.png", "not a url", `https://x.dk/${"a".repeat(2000)}`]) {
+            expect(isWebImage(bad), bad).toBe(false);
+        }
+    });
+
+    it("from websites other than ARASAAC and Commons are told apart", () => {
+        expect(isOtherWebsite("https://pictures.example.com/a.png")).toBe(true);
+        expect(isOtherWebsite("https://static.arasaac.org/pictograms/1/1_500.png")).toBe(false);
+        expect(isOtherWebsite("https://upload.wikimedia.org/x.jpg")).toBe(false);
+        expect(isOtherWebsite("local:abc")).toBe(false);
+    });
+});
 
 describe("file format", () => {
     it("round-trips sequences, credits and own images", async () => {
@@ -39,7 +56,7 @@ describe("file format", () => {
         expect(Object.keys(file.images)).toHaveLength(1);
 
         const parsed = parseImport(JSON.stringify(file));
-        expect(summarize(parsed)).toEqual({ sequences: 1, pictograms: 3, images: 1, skipped: 0 });
+        expect(summarize(parsed)).toEqual({ sequences: 1, pictograms: 3, images: 1, otherWebsites: 0, skipped: 0 });
         expect(parsed.collections[0].pictograms.map(p => p.text)).toEqual(["børste tænder", "hund", "køkken"]);
         expect(parsed.collections[0].pictograms[1].credit.author).toBe("Ann");
         const blob = parsed.images.get(own);
@@ -54,7 +71,7 @@ describe("file format", () => {
         expect(errorCode(() => parseImport(JSON.stringify({ format: "picto", version: 99, collections: [] })))).toBe("newerVersion");
     });
 
-    it("drops pictures from unknown sources and fake images, and counts them", () => {
+    it("keeps https pictures from any website, drops other addresses and fake images, and counts them", () => {
         const file = {
             format: "picto",
             version: 1,
@@ -63,7 +80,9 @@ describe("file format", () => {
                     name: "Mix",
                     pictograms: [
                         { img: ara(1), text: "ok" },
-                        { img: "https://tracker.example.com/pixel.png", text: "tracking" },
+                        { img: "https://pictures.example.com/cat.png", text: "web picture" },
+                        { img: "https://user:pw@pictures.example.com/cat.png", text: "with password" },
+                        { img: "data:image/png;base64,AAAA", text: "data" },
                         { img: "http://static.arasaac.org/pictograms/1/1_500.png", text: "not https" },
                         { img: "javascript:alert(1)", text: "script" },
                         { img: "local:fake", text: "not an image" },
@@ -78,8 +97,9 @@ describe("file format", () => {
             },
         };
         const parsed = parseImport(JSON.stringify(file));
-        expect(parsed.collections[0].pictograms.map(p => p.text)).toEqual(["ok", "real png"]);
-        expect(parsed.skipped).toBe(5);
+        expect(parsed.collections[0].pictograms.map(p => p.text)).toEqual(["ok", "web picture", "real png"]);
+        expect(parsed.skipped).toBe(6);
+        expect(summarize(parsed).otherWebsites).toBe(1);
         // The type comes from the bytes, not the claim.
         expect(parsed.images.get("local:png").type).toBe("image/png");
     });
@@ -173,8 +193,17 @@ describe("links", () => {
         expect(decodeSequence("")).toBeNull();
         expect(decodeSequence("#s=not-valid-data")).toBeNull();
         expect(decodeSequence("#other=1")).toBeNull();
-        // A forged link with a tracking picture: validated like a file.
-        const forged = encodeSequence({ name: "x", pictograms: [{ img: "https://evil.example.com/t.png", text: "t" }] });
-        expect(decodeSequence(`#${forged}`)).toMatchObject({ pictograms: [], skipped: 1 });
+        // Links are validated like files: no http or script addresses.
+        const forged = encodeSequence({
+            name: "x",
+            pictograms: [
+                { img: "http://pictures.example.com/t.png", text: "t" },
+                { img: "javascript:alert(1)", text: "s" },
+            ],
+        });
+        expect(decodeSequence(`#${forged}`)).toMatchObject({ pictograms: [], skipped: 2 });
+        // A picture from another website travels in a link as its address.
+        const web = encodeSequence({ name: "y", pictograms: [{ img: "https://pictures.example.com/cat.png", text: "cat" }] });
+        expect(decodeSequence(`#${web}`).pictograms).toEqual([{ img: "https://pictures.example.com/cat.png", text: "cat" }]);
     });
 });

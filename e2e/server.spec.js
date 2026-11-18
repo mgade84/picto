@@ -35,10 +35,15 @@ test("sends a Content Security Policy on every response", async ({ request }) =>
     expect(csp).toContain("script-src 'self';"); // no inline scripts, no eval
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
+    // Pictures may come from any https site (the Link tab), never over http.
+    expect(csp).toContain("img-src 'self' data: blob: https:;");
+    expect(html.headers()["referrer-policy"]).toBe("no-referrer");
 
     const script = (await html.text()).match(/\/assets\/index-[^"]+\.js/)[0];
     for (const path of [script, "/manifest.webmanifest", "/logo192.png", "/sequence/x/print", "/assets/missing.js"]) {
-        expect((await request.get(path)).headers()["content-security-policy"], path).toBe(csp);
+        const headers = (await request.get(path)).headers();
+        expect(headers["content-security-policy"], path).toBe(csp);
+        expect(headers["referrer-policy"], path).toBe("no-referrer");
     }
 });
 
@@ -70,6 +75,21 @@ test("the app works under its Content Security Policy without violations", async
     await page.getByRole("button", { name: "Add 1 pictogram" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page.getByRole("img", { name: "holiday" })).toBeVisible();
+
+    // A picture from another website, by its address (also fetched for the PDF).
+    await page.route("https://pictures.example.com/**", route =>
+        route.fulfill({
+            contentType: "image/svg+xml",
+            headers: { "access-control-allow-origin": "*" },
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#c33"/></svg>',
+        })
+    );
+    await page.getByRole("button", { name: "Add pictogram" }).click();
+    await page.getByRole("tab", { name: "Link" }).click();
+    await page.getByRole("textbox", { name: "Picture address" }).fill("https://pictures.example.com/red-box.svg");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.getByRole("img", { name: "red box" })).toBeVisible();
 
     // Drag and drop (inline transform styles).
     const card = await page.getByRole("button", { name: "school", exact: true }).boundingBox();

@@ -91,6 +91,14 @@ const da = {
     "add.tab.pictograms": "Piktogrammer",
     "add.tab.photos": "Fotos",
     "add.tab.own": "Eget billede",
+    "add.tab.url": "Link",
+    "url.label": "Billedets adresse",
+    "url.hint":
+        "Indsæt webadressen på et billede. Det vises fra den hjemmeside hver gang, så det skal blive liggende, og hjemmesiden kan se, når det vises. Det kommer måske ikke med i PDF'er.",
+    "url.https": "Kun adresser, der begynder med https://, virker.",
+    "url.notPicture":
+        "Der er intet billede på denne adresse. Åbn selve billedet (på en telefon: tryk længe på det og vælg »Åbn billede i ny fane«), og kopiér den adresse.",
+    "url.loading": "Henter billedet",
     "add.photosHint": "Frit tilgængelige fotos og tegninger fra Wikimedia Commons.",
 
     "own.choose": "Tag foto eller vælg billede",
@@ -160,7 +168,9 @@ const da = {
     "import.pictograms": "Piktogrammer",
     "import.images": "Egne billeder",
     "import.skipped": ({ n }) =>
-        `${n === 1 ? "1 piktogram springes" : `${n} piktogrammer springes`} over, fordi billedet mangler eller kommer fra en ukendt kilde.`,
+        `${n === 1 ? "1 piktogram springes" : `${n} piktogrammer springes`} over, fordi billedet mangler eller ikke er et sikkert (https) billede.`,
+    "import.otherWebsites": ({ n }) =>
+        `${n === 1 ? "1 billede vises" : `${n} billeder vises`} fra andre hjemmesider end ARASAAC og Wikimedia Commons. De hjemmesider kan se, når billederne vises.`,
     "import.add": "Tilføj",
     "import.addHint": "Tilføjes ved siden af dine nuværende sekvenser. Intet slettes.",
     "import.replace": "Erstat alt",
@@ -235,6 +245,9 @@ const da = {
     "privacy.searches.title": "Søgninger.",
     "privacy.searches.text":
         "Når du søger, sendes kun søgeordet til ARASAAC (piktogrammer) eller Wikimedia Commons (fotos), og billederne hentes fra deres servere. Som ved ethvert besøg på en hjemmeside kan de se enhedens IP-adresse. Intet om dine sekvenser eller dine egne billeder sendes med.",
+    "privacy.webPictures.title": "Billeder fra webadresser.",
+    "privacy.webPictures.text":
+        "Et billede, du tilføjer med dets adresse (fanen Link), hentes fra den hjemmeside, hver gang det vises, så hjemmesiden kan se enhedens IP-adresse. Adressen er en del af sekvensen og kommer med i backups og delte sekvenser. Får du en sekvens med sådanne billeder, siger Picto det, før du tilføjer den.",
     "privacy.printing.title": "Udskrift og PDF",
     "privacy.printing.text": "laves på enheden. En PDF deles kun, hvis du selv vælger at dele den.",
     "privacy.sharing.title": "Backup og deling.",
@@ -325,6 +338,14 @@ const en = {
     "add.tab.pictograms": "Pictograms",
     "add.tab.photos": "Photos",
     "add.tab.own": "Own image",
+    "add.tab.url": "Link",
+    "url.label": "Picture address",
+    "url.hint":
+        "Paste the web address of a picture. It's shown from that website every time, so it must stay online, and the website can see when it's shown. It may be missing in PDFs.",
+    "url.https": "Only addresses that start with https:// work.",
+    "url.notPicture":
+        "There's no picture at this address. Open the picture itself (on a phone: long-press it and choose “Open image in new tab”) and copy that address.",
+    "url.loading": "Loading the picture",
     "add.photosHint": "Freely licensed photos and drawings from Wikimedia Commons.",
 
     "own.choose": "Take a photo or choose an image",
@@ -394,7 +415,9 @@ const en = {
     "import.pictograms": "Pictograms",
     "import.images": "Own images",
     "import.skipped": ({ n }) =>
-        `${n === 1 ? "1 pictogram is" : `${n} pictograms are`} left out because the picture is missing or from an unknown source.`,
+        `${n === 1 ? "1 pictogram is" : `${n} pictograms are`} left out because the picture is missing or isn't a secure (https) picture.`,
+    "import.otherWebsites": ({ n }) =>
+        `${n === 1 ? "1 picture is" : `${n} pictures are`} shown from websites other than ARASAAC and Wikimedia Commons. Those websites can see when the pictures are shown.`,
     "import.add": "Add",
     "import.addHint": "Added alongside your current sequences. Nothing is deleted.",
     "import.replace": "Replace everything",
@@ -469,6 +492,9 @@ const en = {
     "privacy.searches.title": "Searches.",
     "privacy.searches.text":
         "When you search, only the search word is sent to ARASAAC (pictograms) or Wikimedia Commons (photos), and the pictures are loaded from their servers. As with any visit to a website, they can see the device's IP address. Nothing about your sequences or your own images is sent.",
+    "privacy.webPictures.title": "Pictures from web addresses.",
+    "privacy.webPictures.text":
+        "A picture you add by its address (the Link tab) is loaded from that website whenever it's shown, so the website can see the device's IP address. The address is part of the sequence, so it goes along in backups and shared sequences. If you receive a sequence with such pictures, Picto tells you before you add it.",
     "privacy.printing.title": "Printing and PDFs",
     "privacy.printing.text": "are made on the device. A PDF is only shared if you choose to share it.",
     "privacy.sharing.title": "Backups and sharing.",

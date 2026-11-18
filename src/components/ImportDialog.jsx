@@ -73,6 +73,11 @@ export default function ImportDialog({ parsed, onClose, onDone }) {
                             </Box>
                         ))}
                     </Box>
+                    {counts.otherWebsites > 0 && (
+                        <Alert severity="info" sx={{ mt: 2 }}>
+                            {t("import.otherWebsites", { n: counts.otherWebsites })}
+                        </Alert>
+                    )}
                     {counts.skipped > 0 && (
                         <Alert severity="warning" sx={{ mt: 2 }}>
                             {t("import.skipped", { n: counts.skipped })}

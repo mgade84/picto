@@ -6,6 +6,8 @@ import { useCollections } from "../context/collectionsContext";
 import { useEditLock } from "../context/editLockContext";
 import { useT } from "../i18n/languageContext";
 import { decodeSequence } from "../transfer/link";
+import { isOtherWebsite } from "../transfer/format";
+import LinkIcon from "@mui/icons-material/Link";
 import { Pages, sequencePath } from "../SiteMap";
 
 /**
@@ -38,6 +40,8 @@ export default function ImportLink() {
         );
     }
 
+    const otherWebsites = sequence.pictograms.filter(p => isOtherWebsite(p.img)).length;
+
     const add = () => {
         setAdding(true);
         const [id] = importCollections([{ name: sequence.name, pictograms: sequence.pictograms }]);
@@ -59,12 +63,21 @@ export default function ImportLink() {
                     <Avatar
                         key={i}
                         variant="rounded"
-                        src={p.img}
+                        // Pictures from other websites aren't loaded until the
+                        // sequence is added: opening a link shouldn't tell them.
+                        src={isOtherWebsite(p.img) ? undefined : p.img}
                         alt=""
-                        sx={{ width: 48, height: 48, bgcolor: "common.white", border: 1, borderColor: "divider", "& img": { objectFit: "contain" } }}
-                    />
+                        sx={{ width: 48, height: 48, bgcolor: "common.white", color: "text.secondary", border: 1, borderColor: "divider", "& img": { objectFit: "contain" } }}
+                    >
+                        {isOtherWebsite(p.img) ? <LinkIcon /> : undefined}
+                    </Avatar>
                 ))}
             </Box>
+            {otherWebsites > 0 && (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                    {t("import.otherWebsites", { n: otherWebsites })}
+                </Alert>
+            )}
             {sequence.skipped > 0 && (
                 <Alert severity="warning" sx={{ mb: 2 }}>
                     {t("import.skipped", { n: sequence.skipped })}

@@ -102,6 +102,23 @@ test("the floating + button stays in the corner and never covers the last card",
     expect(last.y + last.height).toBeLessThanOrEqual(fabNow.y);
 });
 
+test("the Add dialog's four tabs fit the phone, with icons", async ({ page }, testInfo) => {
+    await openSeededSequence(page);
+    await page.getByRole("button", { name: "Add pictogram" }).tap();
+    const tabs = page.getByRole("tab");
+    await expect(tabs).toHaveCount(4);
+    const width = page.viewportSize().width;
+    for (let i = 0; i < 4; i++) {
+        const box = await tabs.nth(i).boundingBox();
+        expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        await expect(tabs.nth(i).locator("svg")).toBeVisible();
+    }
+    await expectNoHorizontalScroll(page, "add dialog");
+    await page.getByRole("tab", { name: "Link" }).tap();
+    await shot(page, "add-link", testInfo);
+});
+
 test("buttons are big enough to tap", async ({ page }) => {
     await openSeededSequence(page);
     for (const path of ["/", "/sequence/s1", "/sequence/s1/print"]) {

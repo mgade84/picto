@@ -72,3 +72,40 @@ test("a search sends only the search word", async ({ page }) => {
     // The sequence's contents never go along.
     for (const r of searches) expect(r.url.href).not.toMatch(/Morning|wake|school/i);
 });
+
+test("a picture added by its web address is loaded only from there, without a referrer", async ({ page, baseURL }) => {
+    await openSeededSequence(page);
+    // A typical website: no CORS headers, so the PDF can't include the picture.
+    await page.route("https://pictures.example.com/**", route =>
+        route.fulfill({
+            contentType: "image/svg+xml",
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',
+        })
+    );
+    const requests = [];
+    page.on("request", r => requests.push({ url: new URL(r.url()), method: r.method(), body: r.postData(), headers: r.headers() }));
+
+    await page.getByRole("button", { name: "Add pictogram" }).click();
+    await page.getByRole("tab", { name: "Link" }).click();
+    await page.getByRole("textbox", { name: "Picture address" }).fill("https://pictures.example.com/cat.svg");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("img", { name: "cat" })).toBeVisible();
+    await page.goto("/sequence/s1/print");
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save PDF" }).click();
+    await downloading;
+
+    const other = requests.filter(r => r.url.host === "pictures.example.com");
+    expect(other.length).toBeGreaterThan(0);
+    for (const r of other) {
+        expect(r.url.pathname).toBe("/cat.svg");
+        expect(r.url.search).toBe("");
+        expect(r.method).toBe("GET");
+        expect(r.body).toBeFalsy();
+        // The website never learns which Picto page (or sequence) shows it.
+        expect(r.headers.referer).toBeUndefined();
+    }
+    const hosts = new Set(requests.map(r => r.url.host));
+    expect([...hosts].sort()).toEqual([new URL(baseURL).host, "pictures.example.com", "static.arasaac.org"].sort());
+});
+
