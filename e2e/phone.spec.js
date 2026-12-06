@@ -89,6 +89,54 @@ test("tapping a picture marks it done: faded, half size, next one highlighted", 
     expect(await storedProgress(page)).toEqual({});
 });
 
+// A card's shape (height for its width) and the space to the next card, both
+// relative to its width: they should stay the same at every zoom level.
+async function cardProportions(page) {
+    const a = await card(page, "wake up").boundingBox();
+    const b = await card(page, "eat").boundingBox();
+    return { shape: a.height / a.width, gap: (b.y - (a.y + a.height)) / a.width };
+}
+
+test("zoom in Settings: 100% fills the screen's width less a small margin", async ({ page }, testInfo) => {
+    await openSeededSequence(page);
+    const width = page.viewportSize().width;
+    const before = await card(page, "eat").boundingBox();
+    expect(before.width).toBeCloseTo((width - 16) / 2, -1); // 50% by default
+
+    await page.goto("/settings");
+    const slider = page.getByRole("slider", { name: /^Zoom/ });
+    await slider.focus();
+    await page.keyboard.press("End");
+    await expect(slider).toHaveAttribute("aria-valuetext", "100%");
+    await page.goto("/sequence/s1");
+    const full = await card(page, "eat").boundingBox();
+    expect(full.width).toBeCloseTo(width - 16, 0);
+    expect(full.x).toBeCloseTo(8, 0);
+    await expectNoHorizontalScroll(page, "sequence at 100%");
+    const img = await page.getByRole("img", { name: "eat" }).boundingBox();
+    expect(img.height).toBeGreaterThan(full.width * 0.8);
+    await shot(page, "zoom-100", testInfo);
+    const large = await cardProportions(page);
+
+    await page.goto("/settings");
+    await slider.focus();
+    await page.keyboard.press("Home");
+    await expect(slider).toHaveAttribute("aria-valuetext", "10%");
+    await page.goto("/sequence/s1");
+    expect((await card(page, "eat").boundingBox()).width).toBeCloseTo(Math.floor((width - 16) * 0.1), 0);
+    await expectNoHorizontalScroll(page, "sequence at 10%");
+    await shot(page, "zoom-10", testInfo);
+    // Padding, borders, the label and the space between cards shrank with it.
+    const small = await cardProportions(page);
+    // (Within 10%: a 35 px card still has 1 px borders and whole-pixel sizes.)
+    expect(Math.abs(small.shape - large.shape)).toBeLessThan(0.1);
+    expect(small.gap).toBeCloseTo(large.gap, 1);
+    // The label's tap target shrinks too, but stays half as tall as the card is wide.
+    const tiny = await card(page, "eat").boundingBox();
+    const label = await page.getByRole("button", { name: "Edit label of eat" }).boundingBox();
+    expect(label.height).toBeGreaterThanOrEqual(Math.min(44, tiny.width / 2) - 1);
+});
+
 test("the floating + button stays in the corner and never covers the last card", async ({ page }) => {
     await openSeededSequence(page);
     const fab = await page.getByRole("button", { name: "Add pictogram" }).boundingBox();

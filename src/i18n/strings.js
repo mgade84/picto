@@ -181,6 +181,8 @@ const da = {
     "settings.markDone": "Markér piktogrammer som klaret",
     "settings.markDoneHelp":
         "Tryk på et billede i en sekvens for at sætte flueben ved det. Klarede piktogrammer bliver mindre og blegere, indtil du trykker »Start forfra«.",
+    "settings.zoom": "Zoom",
+    "settings.zoomHelp": "Hvor brede piktogrammerne er i en sekvens. Ved 100 % fylder de skærmens bredde.",
     "settings.left": "Venstre",
     "settings.right": "Højre",
     "storage.title": "Lagerplads",
@@ -463,6 +465,8 @@ const en = {
     "settings.markDone": "Mark pictograms as done",
     "settings.markDoneHelp":
         "Tap a picture in a sequence to tick it off. Done pictograms get smaller and paler until you tap “Start over”.",
+    "settings.zoom": "Zoom",
+    "settings.zoomHelp": "How wide the pictograms are in a sequence. At 100% they fill the width of the screen.",
     "settings.left": "Left",
     "settings.right": "Right",
     "storage.title": "Storage",

@@ -10,6 +10,7 @@ import {
     FormLabel,
     Radio,
     RadioGroup,
+    Slider,
     Switch,
     Typography,
 } from "@mui/material";
@@ -22,7 +23,7 @@ import SaveAltIcon from "@mui/icons-material/SaveAlt";
 import { useCollections } from "../context/collectionsContext";
 import { useReset } from "../context/resetContext";
 import { useFavorites } from "../context/favoritesContext";
-import { BIN_SIDES, usePreferences } from "../context/preferencesContext";
+import { BIN_SIDES, ZOOM_LEVELS, usePreferences } from "../context/preferencesContext";
 import { useLanguage, useT } from "../i18n/languageContext";
 import { LANGUAGES, translate } from "../i18n/strings";
 
@@ -107,6 +108,39 @@ function MarkDoneSwitch() {
     );
 }
 
+const ZOOM_MIN = Math.min(...ZOOM_LEVELS);
+const ZOOM_MAX = Math.max(...ZOOM_LEVELS);
+
+function ZoomSlider() {
+    const t = useT();
+    const { language } = useLanguage();
+    const { zoom, setPreference } = usePreferences();
+    const percent = v => new Intl.NumberFormat(language, { style: "percent" }).format(v / 100);
+
+    return (
+        <FormControl sx={{ mb: 3, display: "flex" }}>
+            <FormLabel id="zoom-label">
+                {t("settings.zoom")}: {percent(zoom)}
+            </FormLabel>
+            <Slider
+                value={zoom}
+                min={ZOOM_MIN}
+                max={ZOOM_MAX}
+                step={10}
+                marks
+                onChange={(e, v) => setPreference("zoom", v)}
+                getAriaValueText={percent}
+                slotProps={{ input: { "aria-labelledby": "zoom-label", "aria-describedby": "zoom-help" } }}
+                // Room on both sides, so the thumb at either end is easy to grab.
+                sx={{ mx: 1.5, width: "auto" }}
+            />
+            <FormHelperText id="zoom-help" sx={{ mx: 0 }}>
+                {t("settings.zoomHelp")}
+            </FormHelperText>
+        </FormControl>
+    );
+}
+
 function BackupSection() {
     const t = useT();
     const { collections } = useCollections();
@@ -171,6 +205,7 @@ export default function Settings() {
             <LanguagePicker />
             <BinSidePicker />
             <MarkDoneSwitch />
+            <ZoomSlider />
 
             <BackupSection />
 

@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { addButton, addCat, between, bin, card, centerOf, openSeededSequence, storedProgress, storedTexts, stubCatSearch } from "./helpers";
 
+// Cards are sized from the window's width (zoom, 50% by default), so on a
+// wide desktop window they'd run off the bottom. A narrower window at 30%
+// keeps all three cards and the bin on screen.
+test.use({ viewport: { width: 800, height: 1100 } });
+
 test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+        if (!localStorage.getItem("preferences")) localStorage.setItem("preferences", JSON.stringify({ zoom: 30 }));
+    });
     await openSeededSequence(page);
 });
 

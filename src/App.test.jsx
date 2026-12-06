@@ -379,6 +379,36 @@ describe("sequence", () => {
     });
 });
 
+describe("zoom", () => {
+    // jsdom's window is 1024 px wide and the cards keep 8 px on each side.
+    const cardWidth = () => parseFloat(getComputedStyle(screen.getByRole("img", { name: "eat" }).closest(".MuiPaper-root")).width);
+
+    it("sizes the cards as a share of the screen's width, set in Settings", async () => {
+        seed([MORNING]);
+        renderApp("/sequence/m");
+        expect(cardWidth()).toBe(504); // 50% by default
+        cleanup();
+
+        renderApp("/settings");
+        const slider = screen.getByRole("slider", { name: /^Zoom/ });
+        expect(slider).toHaveAttribute("aria-valuetext", "50%");
+        fireEvent.change(slider, { target: { value: 100 } });
+        expect(JSON.parse(localStorage.getItem(PREFERENCES_KEY)).zoom).toBe(100);
+        expect(screen.getByText("Zoom: 100%")).toBeInTheDocument();
+        cleanup();
+
+        renderApp("/sequence/m");
+        expect(cardWidth()).toBe(1008); // the full width, less the margins
+    });
+
+    it("ignores a stored zoom it doesn't know", () => {
+        seed([MORNING]);
+        localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ zoom: 5000 }));
+        renderApp("/sequence/m");
+        expect(cardWidth()).toBe(504);
+    });
+});
+
 describe("app shell", () => {
     it("deletes all data from the settings page: sequences, own images, progress and settings", async () => {
         seed([MORNING, EVENING]);

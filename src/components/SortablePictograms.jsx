@@ -21,14 +21,18 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import Pictogram from "./Pictogram";
+import { SIDE_MARGIN, useCardSizes } from "./cardSize";
 import TrashBin, { BIN_ID } from "./TrashBin";
 import { useT } from "../i18n/languageContext";
 
 // The floating + button can be dragged into the list to add pictograms there.
 export const NEW_ID = "new-pictogram";
-// The gap opened where the new pictograms will go: its height plus margins.
-const PLACEHOLDER = { height: 100, margin: 8 };
-const PLACEHOLDER_SPACE = PLACEHOLDER.height + 2 * PLACEHOLDER.margin;
+// The gap opened where the new pictograms will go: as wide as a card and
+// half as tall as it is wide, with a card's spacing (so it follows the zoom).
+function placeholderSize(card) {
+    const height = Math.round(card.width / 2);
+    return { height, space: height + 2 * card.gap };
+}
 // While dragging +, the page scrolls when the pointer is this close to the
 // top or bottom of the window (the + button is fixed, so dnd-kit's own
 // auto-scrolling doesn't apply).
@@ -89,25 +93,26 @@ function SortablePictogram({ data, onRelabel, onDelete, onToggleDone, done, curr
 }
 
 // Where the new pictograms will go while + is dragged.
-function Placeholder() {
+function Placeholder({ card }) {
+    const { height } = placeholderSize(card);
     return (
         <Box
             data-testid="insert-placeholder"
             aria-hidden
             sx={{
-                width: 200,
-                height: PLACEHOLDER.height,
-                m: `${PLACEHOLDER.margin}px`,
+                width: card.width,
+                height,
+                m: `${card.gap}px ${SIDE_MARGIN}px`,
                 flexShrink: 0,
-                border: "3px dashed",
+                border: `${Math.max(1.5, 3 * card.scale)}px dashed`,
                 borderColor: "primary.main",
-                borderRadius: 2,
+                borderRadius: `${8 * card.scale}px`,
                 bgcolor: "action.hover",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 color: "primary.main",
-                "& svg": { fontSize: 48 },
+                "& svg": { fontSize: Math.min(48, height * 0.6) },
             }}
         >
             <AddIcon />
@@ -163,6 +168,8 @@ export default function SortablePictograms({ pictograms, onReorder, onDelete, on
     const [insertAt, setInsertAt] = useState(null);
     const drag = useRef({ start: null, pointer: null, fab: null, frame: 0, insertAt: null, leftFab: false });
     const cardNodes = useRef(new Map());
+    const { full: card } = useCardSizes();
+    const gapSpace = placeholderSize(card).space;
     const suppressClick = useRef(false);
     const fabRef = useRef(null);
 
@@ -174,7 +181,7 @@ export default function SortablePictograms({ pictograms, onReorder, onDelete, on
         pictograms.forEach((p, i) => {
             const rect = cardNodes.current.get(p.id)?.getBoundingClientRect();
             if (!rect) return;
-            const shift = drag.current.insertAt != null && i >= drag.current.insertAt ? PLACEHOLDER_SPACE : 0;
+            const shift = drag.current.insertAt != null && i >= drag.current.insertAt ? gapSpace : 0;
             if (rect.top - shift + rect.height / 2 < y) index = i + 1;
         });
         return index;
@@ -310,7 +317,7 @@ export default function SortablePictograms({ pictograms, onReorder, onDelete, on
         >
             <SortableContext items={pictograms.map(p => p.id)} strategy={verticalListSortingStrategy}>
                 {pictograms.flatMap((p, i) => [
-                    ...(i === insertAt ? [<Placeholder key="insert-placeholder" />] : []),
+                    ...(i === insertAt ? [<Placeholder key="insert-placeholder" card={card} />] : []),
                     <SortablePictogram
                         key={p.id}
                         data={p}
@@ -327,7 +334,7 @@ export default function SortablePictograms({ pictograms, onReorder, onDelete, on
                         }
                     />,
                 ])}
-                {insertAt != null && insertAt >= pictograms.length && <Placeholder key="insert-placeholder" />}
+                {insertAt != null && insertAt >= pictograms.length && <Placeholder key="insert-placeholder" card={card} />}
             </SortableContext>
             <TrashBin
                 visible={Boolean(active) && !active.keyboard && active.id !== NEW_ID}

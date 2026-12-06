@@ -10,6 +10,7 @@ import BlockIcon from "@mui/icons-material/Block";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import ForbiddenSign from "./ForbiddenSign";
 import PictureInfo from "./PictureInfo";
+import { SIDE_MARGIN, useCardSizes } from "./cardSize";
 
 // Keeps pointer and key events inside the label from reaching the card,
 // whose drag-and-drop listeners would otherwise start a drag (e.g. on Space).
@@ -21,7 +22,7 @@ const isolate = {
 
 // Inline editor for the card's label. Enter or leaving the field saves,
 // Escape cancels; an empty label is ignored.
-function LabelEditor({ text, onSave, onCancel }) {
+function LabelEditor({ text, onSave, onCancel, size }) {
     const t = useT();
     const [value, setValue] = useState(text);
 
@@ -46,12 +47,12 @@ function LabelEditor({ text, onSave, onCancel }) {
             }}
             {...isolate}
             inputProps={{ "aria-label": t("pictogram.label"), style: { textAlign: "center" } }}
-            sx={{ borderBottom: 2, borderColor: "primary.main", fontSize: "1.1rem", minHeight: 44 }}
+            sx={{ display: "flex", borderBottom: 2, borderColor: "primary.main", fontSize: size.font, minHeight: size.label }}
         />
     );
 }
 
-function Label({ text, onRelabel, fontSize }) {
+function Label({ text, onRelabel, size }) {
     const t = useT();
     const [editing, setEditing] = useState(false);
 
@@ -64,6 +65,7 @@ function Label({ text, onRelabel, fontSize }) {
                     setEditing(false);
                 }}
                 onCancel={() => setEditing(false)}
+                size={size}
             />
         );
     }
@@ -72,18 +74,16 @@ function Label({ text, onRelabel, fontSize }) {
             aria-label={t("pictogram.edit", { label: text })}
             onClick={() => setEditing(true)}
             onKeyDown={e => e.stopPropagation()}
-            sx={{ width: "100%", minHeight: 44, borderRadius: 1, "&:hover": { bgcolor: "action.hover" } }}
+            // Block-level, so the line around it (24 px of body text) doesn't make
+            // small cards taller than their label.
+            sx={{ display: "flex", width: "100%", height: size.label, borderRadius: `${size.radius}px`, "&:hover": { bgcolor: "action.hover" } }}
         >
-            <Typography noWrap sx={{ fontSize, color: "inherit" }}>
+            <Typography noWrap sx={{ fontSize: size.font, color: "inherit" }}>
                 {text}
             </Typography>
         </ButtonBase>
     );
 }
-
-// A done card is faded and half the size, so the ones still to do stand out.
-const FULL = { width: 200, picture: 180, font: "1.1rem" };
-const DONE = { width: 100, picture: 90, font: "0.8rem" };
 
 /**
  * A pictogram card. Extra props (drag listeners, ref, style) go to the card
@@ -119,7 +119,8 @@ export default function Pictogram({
         fn();
     };
     const src = useImageSrc(img);
-    const size = done ? DONE : FULL;
+    const sizes = useCardSizes();
+    const size = done ? sizes.done : sizes.full;
 
     return (
         <>
@@ -129,13 +130,15 @@ export default function Pictogram({
                 sx={{
                     position: "relative",
                     width: size.width,
-                    m: "8px",
+                    // Spacing and everything inside follow the card's size (zoom).
+                    m: `${size.gap}px ${SIDE_MARGIN}px`,
                     // Little padding, so the picture gets the room.
-                    p: done ? "3px 3px 0" : "6px 6px 0",
-                    border: current ? "4px solid" : "2px solid",
+                    p: `${size.padding}px ${size.padding}px 0`,
+                    border: `${current ? size.currentBorder : size.border}px solid`,
+                    borderRadius: `${size.radius}px`,
                     borderColor: done ? "grey.400" : current ? "primary.main" : "text.primary",
                     color: done ? "text.secondary" : "text.primary",
-                    transition: "width 200ms, padding 200ms",
+                    transition: "width 200ms, padding 200ms, margin 200ms",
                     cursor: overlay ? "grabbing" : "grab",
                     opacity: dragging ? 0.3 : 1,
                     userSelect: "none",
@@ -201,6 +204,8 @@ export default function Pictogram({
                     // starts a drag or marks the card done.
                     <MenuButton
                         label={t("card.menu", { label: text })}
+                        size={size.menu}
+                        iconSize={size.menuIcon}
                         open={Boolean(menuAnchor)}
                         onClick={e => setMenuAnchor(e.currentTarget)}
                         {...isolate}
@@ -209,11 +214,11 @@ export default function Pictogram({
                 )}
                 {/* The label's tap target stays 44 px tall but overlaps the picture's
                     edge and the card's bottom border, so the text sits close to both. */}
-                <Box sx={{ position: "relative", textAlign: "center", mt: "-10px", mb: "-6px" }}>
+                <Box sx={{ position: "relative", textAlign: "center", mt: `${size.labelTop}px`, mb: `${size.labelBottom}px` }}>
                     {onRelabel ? (
-                        <Label text={text} onRelabel={onRelabel} fontSize={size.font} />
+                        <Label text={text} onRelabel={onRelabel} size={size} />
                     ) : (
-                        <Typography noWrap sx={{ fontSize: size.font, lineHeight: "44px", color: "inherit" }}>
+                        <Typography noWrap sx={{ fontSize: size.font, lineHeight: `${size.label}px`, color: "inherit" }}>
                             {text}
                         </Typography>
                     )}
