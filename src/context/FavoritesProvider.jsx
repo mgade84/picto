@@ -40,6 +40,8 @@ export default function FavoritesProvider({ children }) {
                 const clean = cleanList(items, MAX_RECENT);
                 if (clean.length) update(s => ({ ...s, recent: putFirst(s.recent, clean, MAX_RECENT) }));
             },
+            // Takes a picture off "Recently used" (it stays a favourite if it is one).
+            removeRecent: img => update(s => ({ ...s, recent: s.recent.filter(i => i.img !== img) })),
             // From a backup: added in front, or instead of the current ones.
             importFavorites: (items, { replace = false } = {}) => {
                 const clean = cleanList(items, MAX_FAVORITES);

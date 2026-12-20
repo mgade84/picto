@@ -1022,6 +1022,17 @@ describe("favorites", () => {
             "Select eat",
             "Select school",
         ]);
+
+        // The ⋮ menu takes one off "Recently used"; it stays a favourite.
+        await user.click(within(recent).getByRole("button", { name: "Options for eat" }));
+        await user.click(screen.getByRole("menuitem", { name: "Remove from recently used" }));
+        expect(within(screen.getByTestId("recent")).getAllByRole("button", { name: /^Select / })).toHaveLength(1);
+        expect(favs().recent.map(f => f.text)).toEqual(["school"]);
+        expect(favs().favorites.map(f => f.text)).toEqual(["school", "eat"]);
+        // Favourites and search results have no such item.
+        await user.click(within(screen.getByTestId("favorites")).getByRole("button", { name: "Options for eat" }));
+        expect(screen.queryByRole("menuitem", { name: "Remove from recently used" })).not.toBeInTheDocument();
+        expect(screen.getByRole("menuitem", { name: "Remove from favorites" })).toBeInTheDocument();
     });
 
     it("shows no card menu while locked, or on done cards", async () => {

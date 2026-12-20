@@ -141,7 +141,7 @@ const asIcon = item => ({ ...item, id: `img:${item.img}`, title: item.text });
 
 function FavoritesTab({ selected, onToggle }) {
     const t = useT();
-    const { favorites, recent } = useFavorites();
+    const { favorites, recent, removeRecent } = useFavorites();
     const heading = { variant: "subtitle2", component: "h3", sx: { mx: 0.5, mt: 1, mb: 0.5, fontWeight: 600 } };
     return (
         <Box sx={{ px: 1, pb: 1 }}>
@@ -158,7 +158,13 @@ function FavoritesTab({ selected, onToggle }) {
                     <Typography {...heading} sx={{ ...heading.sx, mt: 2 }}>
                         {t("fav.recent")}
                     </Typography>
-                    <IconSelector icons={recent.map(asIcon)} selected={selected} onToggle={onToggle} testId="recent" />
+                    <IconSelector
+                        icons={recent.map(asIcon)}
+                        selected={selected}
+                        onToggle={onToggle}
+                        onRemoveRecent={icon => removeRecent(icon.img)}
+                        testId="recent"
+                    />
                 </>
             )}
         </Box>

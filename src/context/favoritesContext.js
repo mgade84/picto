@@ -58,12 +58,13 @@ export const FavoritesContext = createContext({
     isFavorite: () => false,
     toggleFavorite: () => {},
     recordUse: () => {},
+    removeRecent: () => {},
     importFavorites: () => {},
 });
 
 /**
  * { favorites, recent, isFavorite(img), toggleFavorite(item),
- *   recordUse(items), importFavorites(items, { replace }) }.
+ *   recordUse(items), removeRecent(img), importFavorites(items, { replace }) }.
  */
 export function useFavorites() {
     return useContext(FavoritesContext);

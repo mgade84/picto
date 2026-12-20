@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Box, Button, ListItemIcon, ListItemText, Menu, MenuItem } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import HistoryToggleOffIcon from "@mui/icons-material/HistoryToggleOff";
 import MenuButton from "./MenuButton";
 import PictureInfo from "./PictureInfo";
 import StarIcon from "@mui/icons-material/Star";
@@ -25,8 +26,9 @@ export function TileImage({ img }) {
 // padding so the picture gets the room. Thumbnails are 300-330 px, so they
 // stay sharp at this size. Tapping a tile selects or deselects it; selected
 // tiles show their place in the order they'll be added. The ⋮ in the corner
-// opens a menu (favourite, picture info), and a small star shows favourites.
-export default function IconSelector({ icons, selected, onToggle, testId = "search-results" }) {
+// opens a menu (favourite, picture info, and with `onRemoveRecent` "Remove
+// from recently used"), and a small star shows favourites.
+export default function IconSelector({ icons, selected, onToggle, onRemoveRecent, testId = "search-results" }) {
     const t = useT();
     const { isFavorite, toggleFavorite } = useFavorites();
     const order = new Map(selected.map((icon, i) => [icon.id, i + 1]));
@@ -129,6 +131,19 @@ export default function IconSelector({ icons, selected, onToggle, testId = "sear
                     <ListItemIcon>{menuFavorite ? <StarIcon /> : <StarBorderIcon />}</ListItemIcon>
                     <ListItemText>{t(menuFavorite ? "card.favoriteRemove" : "card.favoriteAdd")}</ListItemText>
                 </MenuItem>
+                {onRemoveRecent && (
+                    <MenuItem
+                        onClick={() => {
+                            onRemoveRecent(menuIcon);
+                            setMenu(null);
+                        }}
+                    >
+                        <ListItemIcon>
+                            <HistoryToggleOffIcon />
+                        </ListItemIcon>
+                        <ListItemText>{t("card.recentRemove")}</ListItemText>
+                    </MenuItem>
+                )}
                 <MenuItem
                     onClick={() => {
                         setInfo({ icon: menuIcon, open: true });
