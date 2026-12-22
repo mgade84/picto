@@ -222,6 +222,12 @@ test("the card menu: forbidden sign, picture info, and a PDF with the sign", asy
     const dialog = page.getByRole("dialog", { name: "About the picture" });
     await expect(dialog.getByTestId("picture-info")).toContainText("ARASAAC pictogram");
     await expectNoHorizontalScroll(page, "picture info");
+    // The picture is as wide as the dialog, which leaves 16 px each side.
+    const picture = await dialog.getByTestId("picture-info-image").boundingBox();
+    expect(picture.width).toBeCloseTo(page.viewportSize().width - 32, 0);
+    expect(picture.x).toBeCloseTo(16, 0);
+    await page.waitForTimeout(400); // the dialog's fade-in, for the screenshot
+    await shot(page, "picture-info", testInfo);
     await dialog.getByRole("button", { name: "Close" }).tap();
 
     await page.goto("/sequence/s1/print");

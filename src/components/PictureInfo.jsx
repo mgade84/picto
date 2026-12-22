@@ -46,21 +46,24 @@ function Details({ pictogram }) {
 
     return (
         <>
+            {/* As wide as the dialog: out to its edges, past the content's
+                padding. Square, but never so tall that the details below
+                are pushed off a short (landscape) screen. */}
             <Box
                 component="img"
                 src={src ?? undefined}
                 alt={pictogram.text}
+                data-testid="picture-info-image"
                 onLoad={e => setPixels([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])}
                 sx={{
                     display: "block",
-                    width: 160,
-                    height: 160,
+                    width: "calc(100% + 48px)",
+                    mx: "-24px",
+                    aspectRatio: "1",
+                    maxHeight: "60vh",
                     objectFit: "contain",
-                    mx: "auto",
+                    bgcolor: "#fff",
                     mb: 2,
-                    border: 1,
-                    borderColor: "divider",
-                    borderRadius: 1,
                 }}
             />
             <Box component="dl" data-testid="picture-info" sx={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 2, rowGap: 1, m: 0 }}>
@@ -110,9 +113,17 @@ function Details({ pictogram }) {
 export default function PictureInfo({ pictogram, open, onClose }) {
     const t = useT();
     return (
-        <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+        // Close to the screen's edges on a phone (16 px instead of MUI's 32),
+        // so the picture can be as big as possible; at most 600 px wide.
+        <Dialog
+            open={open}
+            onClose={onClose}
+            fullWidth
+            maxWidth="sm"
+            slotProps={{ paper: { sx: { m: 2, width: "calc(100% - 32px)" } } }}
+        >
             <DialogTitle>{t("info.title")}</DialogTitle>
-            <DialogContent>{pictogram && <Details pictogram={pictogram} />}</DialogContent>
+            <DialogContent sx={{ overflowX: "hidden" }}>{pictogram && <Details pictogram={pictogram} />}</DialogContent>
             <DialogActions>
                 <Button onClick={onClose}>{t("add.close")}</Button>
             </DialogActions>
