@@ -24,6 +24,6 @@ export default defineConfig({
             testMatch: /(drag|print|crop|server|privacy|transfer)\.spec/,
         },
         { name: "android", use: { ...devices["Pixel 7"] }, testMatch: /(touch|phone|crop|transfer)\.spec/ },
-        { name: "iphone", use: { ...devices["iPhone SE (3rd gen)"] }, testMatch: /(phone|crop|transfer)\.spec/ },
+        { name: "iphone", use: { ...devices["iPhone SE (3rd gen)"] }, testMatch: /(phone|crop|server|transfer)\.spec/ },
     ],
 });

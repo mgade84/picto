@@ -33,6 +33,7 @@ test("sends a Content Security Policy on every response", async ({ request }) =>
     const csp = html.headers()["content-security-policy"];
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("script-src 'self';"); // no inline scripts, no eval
+    expect(csp).not.toContain("unsafe-"); // no inline styles either
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     // Pictures may come from any https site (the Link tab), never over http.
@@ -57,11 +58,12 @@ test("the app works under its Content Security Policy without violations", async
     await stubCommons(page);
     await openSeededSequence(page);
 
-    // Own photo through the cropper (blob: images, inline styles).
+    // Own photo through the cropper (blob: images, its own stylesheet).
     await page.getByRole("button", { name: "Add pictogram" }).click();
     await page.getByRole("tab", { name: "Own image" }).click();
     await page.getByTestId("own-image-input").setInputFiles(await landscapePhoto(browser));
     await expect(page.getByTestId("own-image-frame").locator("img")).toBeVisible();
+    await expect(page.getByTestId("cropper")).toHaveCSS("position", "absolute");
     await page.getByRole("textbox", { name: "Label" }).fill("holiday");
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeHidden();

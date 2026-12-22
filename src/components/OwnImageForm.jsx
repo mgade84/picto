@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
+// As a file, not the <style> tag it adds by default: the CSP blocks those.
+import "react-easy-crop/react-easy-crop.css";
 import { Alert, Box, Button, FormControlLabel, Slider, Switch, TextField, Typography } from "@mui/material";
 import AddPhotoAlternateIcon from "@mui/icons-material/AddPhotoAlternate";
 import ZoomInIcon from "@mui/icons-material/ZoomIn";
@@ -96,6 +98,7 @@ export default function OwnImageForm({ onAdd }) {
                     >
                         {crop ? (
                             <Cropper
+                                disableAutomaticStylesInjection
                                 image={file.url}
                                 crop={position}
                                 zoom={zoom}
