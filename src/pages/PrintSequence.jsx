@@ -8,8 +8,10 @@ import {
     FormControlLabel,
     GlobalStyles,
     IconButton,
+    InputAdornment,
     Link,
     Paper,
+    TextField,
     ToggleButton,
     ToggleButtonGroup,
     Typography,
@@ -26,11 +28,18 @@ import { Link as RouterLink, useParams } from "react-router";
 import BackHeader from "../components/BackHeader";
 import PictogramBase from "../components/PictogramBase";
 import { useCollections } from "../context/collectionsContext";
-import { PRINT_DIRECTIONS, PRINT_ORIENTATIONS, usePreferences } from "../context/preferencesContext";
-import { useT } from "../i18n/languageContext";
+import {
+    PREFERENCE_RANGES,
+    PRINT_DIRECTIONS,
+    PRINT_MODES,
+    PRINT_ORIENTATIONS,
+    inRange,
+    usePreferences,
+} from "../context/preferencesContext";
+import { useLanguage, useT } from "../i18n/languageContext";
 import useImageSrc from "../images/useImageSrc";
 import ForbiddenSign from "../components/ForbiddenSign";
-import { PAGE_MARGIN, TITLE_HEIGHT, maxPerLine, pageSize, sheetLayout } from "../print/layout";
+import { PAGE_MARGIN, TITLE_HEIGHT, pageSize, sheetLayout } from "../print/layout";
 import { savePdf } from "../print/makePdf";
 import { Pages } from "../SiteMap";
 
@@ -100,7 +109,7 @@ const ellipsis = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "elli
 
 /** One A4 page, laid out in millimetres so it prints at exactly this size. */
 function Sheet({ sequence, layout, cells, pageIndex }) {
-    const { page, cellWidth, cellHeight, border, padding, radius, labelSize, labelHeight } = layout;
+    const { page, cellWidth, cellHeight, border, padding, sidePadding, radius, labelSize, labelHeight } = layout;
     const mm = v => `${v}mm`;
 
     return (
@@ -151,13 +160,24 @@ function Sheet({ sequence, layout, cells, pageIndex }) {
                             display: "flex",
                             flexDirection: "column",
                             alignItems: "center",
-                            p: mm(padding),
+                            // Wider at the sides, so the picture above the
+                            // label is square in the square cell.
+                            py: mm(padding),
+                            px: mm(sidePadding),
                             boxSizing: "border-box",
                             overflow: "hidden",
                         }}
                     >
                         <PrintImage img={p.img} alt={p.text} forbidden={p.forbidden} />
-                        <Box sx={{ fontSize: mm(labelSize), lineHeight: mm(labelHeight), maxWidth: "100%", ...ellipsis }}>
+                        <Box
+                            sx={{
+                                fontSize: mm(labelSize),
+                                lineHeight: mm(labelHeight),
+                                // The label may use the side padding too.
+                                maxWidth: mm(cellWidth - 2 * (border + padding)),
+                                ...ellipsis,
+                            }}
+                        >
                             {p.text}
                         </Box>
                     </Box>
@@ -383,6 +403,75 @@ function PerLineStepper({ value, max, isAuto, direction, onChange }) {
     );
 }
 
+// Millimetres shown as centimetres in the user's language ("4,5" in Danish).
+function useCm() {
+    const { language } = useLanguage();
+    return mm => new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(mm / 10);
+}
+
+// "4,5", "4.5" or "4" (cm) as whole millimetres, or null if it isn't a number.
+function parseCm(text) {
+    const value = Number(text.trim().replace(",", "."));
+    return text.trim() && Number.isFinite(value) ? Math.round(value * 10) : null;
+}
+
+/**
+ * A length in centimetres, stored as whole millimetres in the preference
+ * `name`. Each valid entry applies at once, so the preview follows typing;
+ * an invalid one shows the allowed range and is reset when leaving the field.
+ */
+function CmField({ name, label }) {
+    const t = useT();
+    const cm = useCm();
+    const prefs = usePreferences();
+    const value = prefs[name];
+    const { min, max } = PREFERENCE_RANGES[name];
+    // What's being typed; null when not editing (then the stored value shows).
+    const [text, setText] = useState(null);
+    const typed = text === null ? null : parseCm(text);
+    const invalid = text !== null && !inRange(name, typed);
+
+    return (
+        <TextField
+            label={label}
+            value={text ?? cm(value)}
+            onChange={e => {
+                setText(e.target.value);
+                const mm = parseCm(e.target.value);
+                if (inRange(name, mm)) prefs.setPreference(name, mm);
+            }}
+            onBlur={() => setText(null)}
+            error={invalid}
+            helperText={invalid ? t("print.range", { min: cm(min), max: cm(max) }) : " "}
+            size="small"
+            sx={{ width: 150 }}
+            slotProps={{
+                input: { endAdornment: <InputAdornment position="end">cm</InputAdornment> },
+                htmlInput: { inputMode: "decimal", autoComplete: "off" },
+                formHelperText: { sx: { mx: 0, whiteSpace: "nowrap" } },
+            }}
+        />
+    );
+}
+
+/** Manual sizes: the side of the square pictograms and the spacing between them. */
+function ManualSizes({ layout }) {
+    const t = useT();
+    const cm = useCm();
+    return (
+        <Box sx={{ flex: "1 1 100%", display: "flex", flexWrap: "wrap", alignItems: "flex-start", columnGap: 1.5, rowGap: 0.5 }}>
+            <CmField name="printSize" label={t("print.size")} />
+            <CmField name="printGapX" label={t("print.gapX")} />
+            <CmField name="printGapY" label={t("print.gapY")} />
+            {layout.shrunk && (
+                <Alert severity="info" sx={{ flex: "1 1 100%" }}>
+                    {t("print.shrunk", { size: cm(Math.floor(layout.largestCell)) })}
+                </Alert>
+            )}
+        </Box>
+    );
+}
+
 export default function PrintSequence() {
     const t = useT();
     const { id } = useParams();
@@ -393,6 +482,10 @@ export default function PrintSequence() {
         printPerLine: perLine,
         printWrap: wrap,
         printDirection: direction,
+        printMode: mode,
+        printSize: size,
+        printGapX: gapX,
+        printGapY: gapY,
         setPreference,
     } = usePreferences();
     const sequence = collections.find(c => c.id === id);
@@ -411,7 +504,7 @@ export default function PrintSequence() {
 
     const n = sequence.pictograms.length;
     const empty = n === 0;
-    const options = { orientation, showTitle, perLine, wrap, direction };
+    const options = { orientation, showTitle, perLine, wrap, direction, mode, size, gapX, gapY };
     const layout = sheetLayout(n, options);
 
     const handlePdf = async () => {
@@ -473,10 +566,24 @@ export default function PrintSequence() {
                         </ToggleButton>
                     ))}
                 </ToggleButtonGroup>
+                <ToggleButtonGroup
+                    exclusive
+                    size="small"
+                    aria-label={t("print.mode")}
+                    value={mode}
+                    onChange={(e, v) => v && setPreference("printMode", v)}
+                >
+                    {PRINT_MODES.map(m => (
+                        <ToggleButton key={m} value={m}>
+                            {t(`print.mode.${m}`)}
+                        </ToggleButton>
+                    ))}
+                </ToggleButtonGroup>
+                {mode === "manual" && <ManualSizes layout={layout} />}
                 {!empty && (
                     <PerLineStepper
                         value={layout.perLine}
-                        max={maxPerLine(n)}
+                        max={layout.maxPerLine}
                         isAuto={perLine === null}
                         direction={direction}
                         onChange={v => setPreference("printPerLine", v)}

@@ -135,14 +135,19 @@ describe("spacing", () => {
         for (const perLine of [1, 3, 7, 12]) {
             const l = sheetLayout(12, { perLine, wrap: true });
             const w = l.cellWidth;
-            expect(l.gap / w).toBeCloseTo(CELL.gap);
+            expect(l.gapX / w).toBeCloseTo(CELL.gap);
+            expect(l.gapY).toBeCloseTo(l.gapX);
             expect(l.padding / w).toBeCloseTo(CELL.padding);
             expect(l.border / w).toBeCloseTo(CELL.border);
             expect(l.labelSize / w).toBeCloseTo(CELL.label);
-            // A square picture inside border and padding, then the label line.
-            expect(l.cellHeight).toBeCloseTo(w + l.labelHeight);
+            // A square cell: inside border and padding, a square picture and
+            // the label line below it; the picture's side padding is wider.
+            expect(l.cellHeight).toBeCloseTo(w);
+            const inside = w - 2 * (l.border + l.padding);
+            expect(l.picture + l.labelHeight).toBeCloseTo(inside);
+            expect(l.picture + 2 * (l.border + l.sidePadding)).toBeCloseTo(w);
             const [a, b] = l.pages[0];
-            if (b) expect(b.x - (a.x + w)).toBeCloseTo(l.gap);
+            if (b) expect(b.x - (a.x + w)).toBeCloseTo(l.gapX);
         }
     });
 
@@ -151,6 +156,68 @@ describe("spacing", () => {
         const row = l.pages[0];
         expect(row[0].x).toBeCloseTo(12);
         expect(row[6].x + l.cellWidth).toBeCloseTo(l.page.width - 12);
-        expect(l.gap).toBeLessThan(3); // was a fixed 6 mm
+        expect(l.gapX).toBeLessThan(3); // was a fixed 6 mm
+    });
+});
+
+describe("manual sizes", () => {
+    const manual = { mode: "manual", size: 50, gapX: 10, gapY: 4 };
+
+    it("use the exact size for square cells, and the two gaps", () => {
+        const l = sheetLayout(12, { ...manual, orientation: "portrait", wrap: true });
+        const w = 50;
+        expect(l.mode).toBe("manual");
+        expect(l.cellHeight).toBe(50);
+        expect(l.cellWidth).toBe(50);
+        expect(l.gapX).toBe(10);
+        expect(l.gapY).toBe(4);
+        // Everything inside a cell still follows its width.
+        expect(l.border / w).toBeCloseTo(CELL.border);
+        expect(l.labelSize / w).toBeCloseTo(CELL.label);
+        const cells = l.pages[0];
+        expect(cells[1].x - (cells[0].x + w)).toBeCloseTo(10);
+        const below = cells.find(c => c.y > cells[0].y);
+        expect(below.y - (cells[0].y + l.cellHeight)).toBeCloseTo(4);
+    });
+
+    it("put as many in a line as fit the page, and fill pages when wrapping", () => {
+        // Portrait: 186 mm across, so (186 + 10) / (50 + 10) = 3 per row.
+        const l = sheetLayout(12, { ...manual, orientation: "portrait", wrap: true });
+        expect(l.perLine).toBe(3);
+        expect(l.maxPerLine).toBe(3);
+        // Rows of 50 mm with 4 mm gaps in 257 mm (title on): 4 rows.
+        expect(l.linesPerPage).toBe(4);
+        expect(l.pages.map(p => p.length)).toEqual([12]);
+        expect(sheetLayout(12, { ...manual, orientation: "portrait" }).pages).toHaveLength(4);
+    });
+
+    it("let fewer per line be chosen, never more than fit", () => {
+        expect(sheetLayout(12, { ...manual, orientation: "portrait", perLine: 2 }).perLine).toBe(2);
+        expect(sheetLayout(12, { ...manual, orientation: "portrait", perLine: 9 }).perLine).toBe(3);
+        // Small cells fit more than auto mode's 12 in a row.
+        // 273 mm across / 10 mm = 27 per row.
+        expect(sheetLayout(40, { ...manual, size: 10, gapX: 0 }).perLine).toBe(27);
+    });
+
+    it("read vertical sequences down the columns with the same sizes", () => {
+        const l = sheetLayout(6, { ...manual, direction: "vertical" });
+        const [a, b] = l.pages[0];
+        expect(b.x).toBeCloseTo(a.x);
+        expect(b.y - (a.y + l.cellHeight)).toBeCloseTo(4);
+    });
+
+    it("shrink a size that doesn't fit the page, and say so", () => {
+        const l = sheetLayout(3, { ...manual, size: 200 }); // landscape, title: 170 mm tall
+        expect(l.shrunk).toBe(true);
+        expect(l.cellHeight).toBeCloseTo(l.largestCell);
+        expect(l.cellHeight).toBeCloseTo(170); // fits the 170 mm under the title
+        expect(sheetLayout(3, manual).shrunk).toBe(false);
+    });
+
+    it("keep the block centred on the page", () => {
+        const l = sheetLayout(2, { ...manual, showTitle: false });
+        const [a, b] = l.pages[0];
+        expect(a.x - 0).toBeCloseTo(l.page.width - (b.x + l.cellWidth));
+        expect(a.y).toBeCloseTo(l.page.height - (a.y + l.cellHeight));
     });
 });

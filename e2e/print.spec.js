@@ -165,6 +165,36 @@ test("wrapping fills pages with rows; without it each page is one row, in the PD
     expect(await pdfPages("wrapped.pdf")).toBe(1);
 });
 
+test("manual size: exact centimetres on paper and in the PDF", async ({ page }, testInfo) => {
+    await page.getByRole("button", { name: "Manual size" }).click();
+    await page.getByRole("textbox", { name: "Size" }).fill("11");
+    await page.getByRole("textbox", { name: "Horizontal spacing" }).fill("1");
+    // Landscape, 273 mm across: (273 + 10) / (110 + 10) = 2 per row, so 3
+    // pictograms take 2 pages without wrapping.
+    const preview = page.getByRole("region", { name: "Print preview" });
+    await expect(preview).toHaveAttribute("data-pages", "2");
+    await expect(page.getByTestId("per-line-value")).toHaveText("2");
+
+    // On screen the sheet is scaled; unscaled, a cell is 11 cm square.
+    const scale = Number(await preview.getAttribute("data-scale"));
+    const [a, b] = await page.getByTestId("print-cell").all();
+    const boxA = await a.boundingBox();
+    const boxB = await b.boundingBox();
+    const toMm = px => (px / scale) * (25.4 / 96);
+    expect(toMm(boxA.height)).toBeCloseTo(110, 0);
+    expect(toMm(boxA.width)).toBeCloseTo(110, 0);
+    expect(toMm(boxB.x - (boxA.x + boxA.width))).toBeCloseTo(10, 0);
+
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save PDF" }).click();
+    const file = testInfo.outputPath("manual.pdf");
+    await (await downloading).saveAs(file);
+    const pdf = inspectPdf(await readFile(file));
+    expect(pdf.pages).toBe(2);
+    // The labels' font size follows the 11 cm cells: 12.1 mm = 34.30 pt.
+    expect(pdf.text).toMatch(/\b34\.(29|3)\d* Tf/);
+});
+
 test("a vertical sequence reads top to bottom in the preview and the PDF", async ({ page }, testInfo) => {
     await page.getByRole("button", { name: "Vertical" }).click();
     const cells = page.getByTestId("print-cell");

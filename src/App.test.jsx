@@ -905,6 +905,69 @@ describe("printing", () => {
         expect(screen.getByRole("button", { name: "Fewer per row" })).toBeDisabled();
     });
 
+    it("prints at an exact size in manual mode, with its own spacing across and down", async () => {
+        seed([{ ...EVENING, id: "long", pictograms: many(8) }]);
+        const user = userEvent.setup();
+        const { unmount } = renderApp("/sequence/long/print");
+        const cells = () => screen.getAllByTestId("print-cell");
+        const mm = (cell, prop) => (parseFloat(getComputedStyle(cell)[prop]) * 25.4) / 96; // jsdom gives px
+
+        expect(screen.getByRole("button", { name: "Auto size" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.queryByRole("textbox", { name: "Size" })).not.toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Manual size" }));
+        await user.click(screen.getByRole("checkbox", { name: "Wrap the sequence" }));
+
+        // Defaults: 5 cm square, 0.5 cm apart.
+        const size = screen.getByRole("textbox", { name: "Size" });
+        expect(size).toHaveValue("5");
+        expect(mm(cells()[0], "height")).toBeCloseTo(50);
+        expect(mm(cells()[0], "width")).toBeCloseTo(50);
+
+        // Commas or points, applied as you type.
+        await user.clear(size);
+        await user.type(size, "5,6");
+        await user.clear(screen.getByRole("textbox", { name: "Horizontal spacing" }));
+        await user.type(screen.getByRole("textbox", { name: "Horizontal spacing" }), "1.2");
+        await user.clear(screen.getByRole("textbox", { name: "Vertical spacing" }));
+        await user.type(screen.getByRole("textbox", { name: "Vertical spacing" }), "0");
+        expect(JSON.parse(localStorage.getItem(PREFERENCES_KEY))).toMatchObject({
+            printMode: "manual",
+            printSize: 56,
+            printGapX: 12,
+            printGapY: 0,
+        });
+        const [a, b] = cells();
+        expect(mm(a, "height")).toBeCloseTo(56);
+        expect(mm(a, "width")).toBeCloseTo(56);
+        expect(mm(b, "left") - (mm(a, "left") + 56)).toBeCloseTo(12);
+        const below = cells().find(c => mm(c, "top") > mm(a, "top"));
+        expect(mm(below, "top") - (mm(a, "top") + 56)).toBeCloseTo(0);
+        // Landscape: (273 + 12) / (56 + 12) = 4 per row.
+        expect(screen.getByTestId("per-line-value")).toHaveTextContent("4");
+
+        // Out of range: says so, keeps the last valid entry (the "3" typed on
+        // the way to "30"), and shows it again on leaving the field.
+        await user.clear(size);
+        await user.type(size, "30");
+        expect(screen.getByText("From 1 to 20 cm")).toBeInTheDocument();
+        expect(mm(cells()[0], "height")).toBeCloseTo(30);
+        await user.tab();
+        expect(size).toHaveValue("3");
+        expect(screen.queryByText("From 1 to 20 cm")).not.toBeInTheDocument();
+
+        // Too big for the page: shrunk to fit, and the page says so.
+        await user.clear(size);
+        await user.type(size, "20");
+        expect(screen.getByText(/too big for the page/)).toBeInTheDocument();
+        expect(mm(cells()[0], "height")).toBeCloseTo(170); // the room under the title
+
+        unmount();
+        renderApp("/sequence/long/print");
+        expect(screen.getByRole("button", { name: "Manual size" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByRole("textbox", { name: "Size" })).toHaveValue("20");
+        expect(screen.getByRole("textbox", { name: "Vertical spacing" })).toHaveValue("0");
+    });
+
     it("can't print an empty sequence", () => {
         seed([{ ...EVENING, pictograms: [] }]);
         renderApp("/sequence/e/print");

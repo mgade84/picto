@@ -355,6 +355,21 @@ test("pages can be stepped through by tapping and each fits the screen", async (
     }
 });
 
+test("manual print sizes fit the phone and can be typed", async ({ page }, testInfo) => {
+    await openSeededSequence(page);
+    await page.goto("/sequence/s1/print");
+    await page.getByRole("button", { name: "Manual size" }).tap();
+    const size = page.getByRole("textbox", { name: "Size" });
+    await size.tap();
+    await size.fill("6,5");
+    await expect(size).toHaveValue("6,5");
+    for (const name of ["Size", "Horizontal spacing", "Vertical spacing"]) {
+        await expect(page.getByRole("textbox", { name })).toBeVisible();
+    }
+    await expectNoHorizontalScroll(page, "print, manual size");
+    await shot(page, "print-manual", testInfo);
+});
+
 test("the back arrow and title sit in the same place on the sequence and print pages", async ({ page }) => {
     await openSeededSequence(page);
     const header = async path => {

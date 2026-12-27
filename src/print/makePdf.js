@@ -85,9 +85,12 @@ export async function makePdf(sequence, options) {
     doc.setProperties({ title: sequence.name, creator: "Picto" });
     doc.setFont("helvetica", "normal");
     const { cellWidth: w, cellHeight: h, border, radius, labelHeight } = layout;
-    // Border plus padding: the picture is the square inside it, the label right below.
+    // A square cell: inside border and padding, the square picture (narrower
+    // than the cell, centred) and the label right below it.
     const inset = border + layout.padding;
-    const side = w - 2 * inset;
+    const side = layout.picture;
+    const left = (w - side) / 2;
+    const labelWidth = w - 2 * inset;
     doc.setLineWidth(border);
 
     layout.pages.forEach((cells, pageIndex) => {
@@ -122,7 +125,7 @@ export async function makePdf(sequence, options) {
                 doc.addImage(
                     img.data,
                     "PNG",
-                    x + inset + (side - iw) / 2,
+                    x + left + (side - iw) / 2,
                     y + inset + (side - ih) / 2,
                     iw,
                     ih,
@@ -130,8 +133,8 @@ export async function makePdf(sequence, options) {
                     "FAST"
                 );
             }
-            if (p.forbidden) drawForbidden(doc, x + inset + side / 2, y + inset + side / 2, side, border);
-            doc.text(fit(doc, p.text, side), x + w / 2, y + inset + side + labelHeight / 2, {
+            if (p.forbidden) drawForbidden(doc, x + w / 2, y + inset + side / 2, side, border);
+            doc.text(fit(doc, p.text, labelWidth), x + w / 2, y + inset + side + labelHeight / 2, {
                 align: "center",
                 baseline: "middle",
             });
