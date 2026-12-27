@@ -129,7 +129,12 @@ export default function Pictogram({
                 {...cardProps}
                 sx={{
                     position: "relative",
+                    // Square (border-box, from CssBaseline), like the printed
+                    // cards: the picture takes what the label leaves.
                     width: size.width,
+                    height: size.width,
+                    display: "flex",
+                    flexDirection: "column",
                     // Spacing and everything inside follow the card's size (zoom).
                     m: `${size.gap}px ${SIDE_MARGIN}px`,
                     // Little padding, so the picture gets the room.
@@ -138,7 +143,7 @@ export default function Pictogram({
                     borderRadius: `${size.radius}px`,
                     borderColor: done ? "grey.400" : current ? "primary.main" : "text.primary",
                     color: done ? "text.secondary" : "text.primary",
-                    transition: "width 200ms, padding 200ms, margin 200ms",
+                    transition: "width 200ms, height 200ms, padding 200ms, margin 200ms",
                     cursor: overlay ? "grabbing" : "grab",
                     opacity: dragging ? 0.3 : 1,
                     userSelect: "none",
@@ -150,18 +155,18 @@ export default function Pictogram({
                     ...sx,
                 }}
             >
-                <Box sx={{ position: "relative" }}>
+                <Box sx={{ position: "relative", flex: 1, minHeight: 0 }}>
                     <CardMedia
                         component="img"
                         image={src}
                         alt={text}
                         draggable={false}
                         sx={{
-                            height: size.picture,
+                            height: "100%",
                             objectFit: "contain",
                             pointerEvents: "none",
                             opacity: done ? 0.35 : 1,
-                            transition: "height 200ms, opacity 200ms",
+                            transition: "opacity 200ms",
                         }}
                     />
                     {forbidden && <ForbiddenSign sx={{ opacity: done ? 0.5 : 1 }} />}
@@ -214,7 +219,15 @@ export default function Pictogram({
                 )}
                 {/* The label's tap target stays 44 px tall but overlaps the picture's
                     edge and the card's bottom border, so the text sits close to both. */}
-                <Box sx={{ position: "relative", textAlign: "center", mt: `${size.labelTop}px`, mb: `${size.labelBottom}px` }}>
+                <Box
+                    sx={{
+                        position: "relative",
+                        flexShrink: 0,
+                        textAlign: "center",
+                        mt: `${size.labelTop}px`,
+                        mb: `${size.labelBottom}px`,
+                    }}
+                >
                     {onRelabel ? (
                         <Label text={text} onRelabel={onRelabel} size={size} />
                     ) : (

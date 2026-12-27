@@ -57,6 +57,8 @@ test("a pictogram card gives most of its room to the picture", async ({ page }) 
     const picture = page.getByRole("img", { name: "eat" });
     const cardBox = await card(page, "eat").boundingBox();
     const imgBox = await picture.boundingBox();
+    // Square, like the printed cards.
+    expect(cardBox.height).toBeCloseTo(cardBox.width, 0);
     expect(imgBox.width).toBeGreaterThanOrEqual(cardBox.width - 16);
     expect(imgBox.height / cardBox.height).toBeGreaterThan(0.8);
     // Little room around the label, but it's still a full-size tap target.
@@ -72,6 +74,8 @@ test("tapping a picture marks it done: faded, half size, next one highlighted", 
     await page.getByRole("button", { name: "Done: wake up" }).tap();
     await expect(page.getByRole("button", { name: "Done: wake up" })).toHaveAttribute("aria-pressed", "true");
     await expect.poll(async () => (await card(page, "wake up").boundingBox()).width).toBeCloseTo(full.width / 2, 0);
+    const half = await card(page, "wake up").boundingBox();
+    expect(half.height).toBeCloseTo(half.width, 0); // still square
     await expect(page.getByRole("button", { name: "Start over" })).toBeVisible();
     await expectNoHorizontalScroll(page, "done");
     // The label is still a full-size tap target on a small card.
@@ -128,8 +132,9 @@ test("zoom in Settings: 100% fills the screen's width less a small margin", asyn
     await shot(page, "zoom-10", testInfo);
     // Padding, borders, the label and the space between cards shrank with it.
     const small = await cardProportions(page);
-    // (Within 10%: a 35 px card still has 1 px borders and whole-pixel sizes.)
-    expect(Math.abs(small.shape - large.shape)).toBeLessThan(0.1);
+    // Square at every zoom level.
+    expect(large.shape).toBeCloseTo(1, 2);
+    expect(small.shape).toBeCloseTo(1, 1);
     expect(small.gap).toBeCloseTo(large.gap, 1);
     // The label's tap target shrinks too, but stays half as tall as the card is wide.
     const tiny = await card(page, "eat").boundingBox();

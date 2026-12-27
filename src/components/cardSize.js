@@ -13,7 +13,10 @@ const REFERENCE = 200;
 const TAP = 44;
 
 /**
- * Every size of a card, worked out from its width. `label` is the label's
+ * Every size of a card, worked out from its width. Cards are square, like
+ * the printed ones: the picture gets the height left after the borders, the
+ * top padding and the label (whose visible line is 28 px of the 200 px design
+ * once the overlaps are taken off). `label` is the label's
  * tap target: it overlaps the picture and the card's bottom edge
  * (`labelTop`/`labelBottom` are negative margins), so the text sits close to
  * both, and anything added to reach 44 px is split over the two overlaps,
@@ -24,12 +27,16 @@ export function cardSize(width) {
     const line = 44 * s;
     const label = Math.max(line, Math.min(TAP, width / 2));
     const extra = (label - line) / 2;
+    const padding = 6 * s;
+    const border = Math.max(1, 2 * s);
     return {
         width,
         scale: s,
-        picture: Math.round(width * 0.9),
-        padding: 6 * s,
-        border: Math.max(1, 2 * s),
+        // The picture's height in a square card (the card's flex layout has
+        // the final say, e.g. with the thicker border of the current card).
+        picture: width - 2 * border - padding - (line - 16 * s),
+        padding,
+        border,
         currentBorder: Math.max(2, 4 * s),
         radius: 4 * s,
         // Between cards, top and bottom; the sides keep SIDE_MARGIN.
